@@ -13,9 +13,6 @@
       --muted: #3f6212;
       --accent: #15803d;
       --accent-dark: #166534;
-      --ok: #15803d;
-      --warn: #a16207;
-      --bad: #b91c1c;
       --border: #86efac;
       --sheet-bg: #ffffff;
       --sheet-ink: #052e16;
@@ -146,7 +143,6 @@
     .badge.cleared { background: #15803d; color: #ffffff; }
     .notes-list { margin: 0; padding-left: 18px; color: var(--muted); font-size: 0.86rem; line-height: 1.5; }
 
-    /* Savings book styled like a green-and-white ruled ledger sheet */
     .savings-sheet {
       background: var(--sheet-bg);
       color: var(--sheet-ink);
@@ -256,7 +252,8 @@
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
         <button class="ghost" type="button" onclick="exportJson()">Export JSON</button>
-        <button class="ghost" type="button" onclick="resetSeed()">Reset to Ledger Seed</button>
+        <button class="ghost" type="button" onclick="resetSeed()">Reset Seed</button>
+        <button class="ghost" type="button" onclick="clearAppCache()">Clear Cache</button>
       </div>
     </div>
 
@@ -315,7 +312,8 @@
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
         <button class="ghost" type="button" onclick="exportJson()">Export JSON</button>
-        <button class="ghost" type="button" onclick="resetSeed()">Reset to Ledger Seed</button>
+        <button class="ghost" type="button" onclick="resetSeed()">Reset Seed</button>
+        <button class="ghost" type="button" onclick="clearAppCache()">Clear Cache</button>
       </div>
     </div>
 
@@ -356,10 +354,8 @@
   </section>
 
   <script>
-    const KEY = 'imani_chama_v2_sheet_v4';
+    const KEY = 'imani_chama_v2_sheet_v5';
     const MEMBER_COUNT = 39;
-
-    // 0 = blank, 1 = tick (✓), 2 = cross (✕)
     const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 
     const MEMBERS = [
@@ -462,17 +458,48 @@
       ]
     };
 
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister())).catch(() => {});
+    }
+
+    function readStorage(key) {
+      try { return JSON.parse(localStorage.getItem(key) || 'null'); }
+      catch { return null; }
+    }
+
+    function writeStorage(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); }
+      catch {}
+    }
+
+    try {
+      Object.keys(localStorage)
+        .filter(k => k.startsWith('imani_chama_v2_') && k !== KEY)
+        .forEach(k => localStorage.removeItem(k));
+    } catch {}
+
+    function clearAppCache() {
+      try {
+        Object.keys(localStorage)
+          .filter(k => k.startsWith('imani_chama_v2_'))
+          .forEach(k => localStorage.removeItem(k));
+      } catch {}
+      const url = new URL(window.location.href);
+      url.searchParams.set('v', String(Date.now()));
+      window.location.replace(url.toString());
+    }
+
     function cloneSeed() {
       return JSON.parse(JSON.stringify(seedData));
     }
 
-    let state = JSON.parse(localStorage.getItem(KEY) || 'null') || cloneSeed();
+    let state = readStorage(KEY) || cloneSeed();
     if (!Array.isArray(state.savingsGrid) || state.savingsGrid.length !== MEMBER_COUNT) {
       state.savingsGrid = defaultSavingsGrid();
     }
 
     function save() {
-      localStorage.setItem(KEY, JSON.stringify(state));
+      writeStorage(KEY, state);
       render();
     }
 
@@ -625,9 +652,6 @@
       --muted: #3f6212;
       --accent: #15803d;
       --accent-dark: #166534;
-      --ok: #15803d;
-      --warn: #a16207;
-      --bad: #b91c1c;
       --border: #86efac;
       --sheet-bg: #ffffff;
       --sheet-ink: #052e16;
@@ -758,7 +782,6 @@
     .badge.cleared { background: #15803d; color: #ffffff; }
     .notes-list { margin: 0; padding-left: 18px; color: var(--muted); font-size: 0.86rem; line-height: 1.5; }
 
-    /* Savings book styled like a green-and-white ruled ledger sheet */
     .savings-sheet {
       background: var(--sheet-bg);
       color: var(--sheet-ink);
@@ -868,7 +891,8 @@
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
         <button class="ghost" type="button" onclick="exportJson()">Export JSON</button>
-        <button class="ghost" type="button" onclick="resetSeed()">Reset to Ledger Seed</button>
+        <button class="ghost" type="button" onclick="resetSeed()">Reset Seed</button>
+        <button class="ghost" type="button" onclick="clearAppCache()">Clear Cache</button>
       </div>
     </div>
 
@@ -927,7 +951,8 @@
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
         <button class="ghost" type="button" onclick="exportJson()">Export JSON</button>
-        <button class="ghost" type="button" onclick="resetSeed()">Reset to Ledger Seed</button>
+        <button class="ghost" type="button" onclick="resetSeed()">Reset Seed</button>
+        <button class="ghost" type="button" onclick="clearAppCache()">Clear Cache</button>
       </div>
     </div>
 
@@ -968,10 +993,8 @@
   </section>
 
   <script>
-    const KEY = 'imani_chama_v2_sheet_v4';
+    const KEY = 'imani_chama_v2_sheet_v5';
     const MEMBER_COUNT = 39;
-
-    // 0 = blank, 1 = tick (✓), 2 = cross (✕)
     const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 
     const MEMBERS = [
@@ -1074,17 +1097,48 @@
       ]
     };
 
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister())).catch(() => {});
+    }
+
+    function readStorage(key) {
+      try { return JSON.parse(localStorage.getItem(key) || 'null'); }
+      catch { return null; }
+    }
+
+    function writeStorage(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); }
+      catch {}
+    }
+
+    try {
+      Object.keys(localStorage)
+        .filter(k => k.startsWith('imani_chama_v2_') && k !== KEY)
+        .forEach(k => localStorage.removeItem(k));
+    } catch {}
+
+    function clearAppCache() {
+      try {
+        Object.keys(localStorage)
+          .filter(k => k.startsWith('imani_chama_v2_'))
+          .forEach(k => localStorage.removeItem(k));
+      } catch {}
+      const url = new URL(window.location.href);
+      url.searchParams.set('v', String(Date.now()));
+      window.location.replace(url.toString());
+    }
+
     function cloneSeed() {
       return JSON.parse(JSON.stringify(seedData));
     }
 
-    let state = JSON.parse(localStorage.getItem(KEY) || 'null') || cloneSeed();
+    let state = readStorage(KEY) || cloneSeed();
     if (!Array.isArray(state.savingsGrid) || state.savingsGrid.length !== MEMBER_COUNT) {
       state.savingsGrid = defaultSavingsGrid();
     }
 
     function save() {
-      localStorage.setItem(KEY, JSON.stringify(state));
+      writeStorage(KEY, state);
       render();
     }
 
