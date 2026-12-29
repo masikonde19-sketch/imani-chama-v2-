@@ -3,66 +3,361 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Imani Chama</title>
+  <title>Imani Chama Ledger</title>
   <style>
-    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; }
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #162033;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --border: #334155;
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 16px; }
-    h1 { margin: 0 0 12px; font-size: 1.35rem; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
-    .tabs button { flex: 1; padding: 10px; border: 0; border-radius: 8px; background: var(--card); color: var(--text); font-weight: 600; }
-    .tabs button.active { background: var(--accent); color: #0f172a; }
-    .panel { display: none; background: var(--card); border-radius: 12px; padding: 14px; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    h1 { margin: 0; font-size: 1.35rem; }
+    .meta { color: var(--muted); font-size: 0.85rem; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .kpi .label { color: var(--muted); font-size: 0.78rem; }
+    .kpi .val { font-size: 1.05rem; font-weight: 700; margin-top: 2px; }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .tabs button {
+      flex: 1 1 110px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tabs button.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+    .panel {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
     .panel.active { display: block; }
-    form { display: grid; gap: 8px; margin-bottom: 14px; }
-    input, select { padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: var(--text); }
-    button.primary { padding: 10px; border: 0; border-radius: 8px; background: var(--accent); color: #0f172a; font-weight: 700; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #334155; }
-    .summary { color: var(--muted); margin-bottom: 10px; font-size: 0.9rem; }
+    form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    input, select {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+    button.primary {
+      padding: 10px 14px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.ghost {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    .badge.active { background: rgba(56, 189, 248, 0.18); color: var(--accent); }
+    .badge.verify { background: rgba(245, 158, 11, 0.18); color: var(--warn); }
+    .badge.cleared { background: rgba(34, 197, 94, 0.18); color: var(--ok); }
+    .notes-list { margin: 0; padding-left: 18px; color: var(--muted); font-size: 0.86rem; line-height: 1.5; }
   </style>
 </head>
 <body>
-  <h1>Imani Chama Ledger</h1>
-  <div class="tabs">
-    <button id="tab-savings" class="active" onclick="switchTab('savings')">Savings Book</button>
-    <button id="tab-loans" onclick="switchTab('loans')">Loan Book</button>
-  </div>
+  <header>
+    <h1>Imani Chama Ledger</h1>
+    <div class="meta">Repo: imani-chama-v2- · Lock-free · Profit notes: 221k / 102k / 165k / 102k</div>
+  </header>
 
-  <section id="panel-savings" class="panel active">
-    <div id="savings-summary" class="summary">Total Savings: 0</div>
-    <form onsubmit="addEntry(event, 'savings')">
-      <input id="s-member" placeholder="Member name (e.g. Lucy Wangare)" required />
-      <input id="s-amount" type="number" step="0.01" placeholder="Amount" required />
-      <button class="primary" type="submit">Add Savings Entry</button>
-    </form>
-    <table>
-      <thead><tr><th>Member</th><th>Amount</th></tr></thead>
-      <tbody id="s-rows"></tbody>
-    </table>
+  <section class="kpis">
+    <div class="kpi"><div class="label">Total Savings</div><div id="kpi-savings" class="val">0</div></div>
+    <div class="kpi"><div class="label">Tracked Loans (Filtered)</div><div id="kpi-loans" class="val">0</div></div>
+    <div class="kpi"><div class="label">Loan Entries</div><div id="kpi-count" class="val">0</div></div>
+    <div class="kpi"><div class="label">Directory Members</div><div id="kpi-members" class="val">0</div></div>
   </section>
 
-  <section id="panel-loans" class="panel">
-    <div id="loans-summary" class="summary">Total Loans: 0</div>
-    <form onsubmit="addEntry(event, 'loans')">
-      <input id="l-member" placeholder="Member name (e.g. Chairman Mwangi)" required />
-      <input id="l-amount" type="number" step="0.01" placeholder="Loan amount" required />
+  <div class="tabs">
+    <button id="tab-loans" class="active" onclick="switchTab('loans')">Loan Book</button>
+    <button id="tab-savings" onclick="switchTab('savings')">Savings Book</button>
+    <button id="tab-members" onclick="switchTab('members')">Members &amp; Notes</button>
+  </div>
+
+  <section id="panel-loans" class="panel active">
+    <form onsubmit="addLoan(event)">
+      <input id="l-member" placeholder="Member name (e.g. Lucy Wangare)" required />
+      <input id="l-amount" type="number" step="1" placeholder="Amount (KES)" required />
       <input id="l-due" type="date" />
+      <input id="l-source" placeholder="Register / Date (e.g. 0026 · 28/12/26)" />
+      <select id="l-status">
+        <option value="Active">Active</option>
+        <option value="Verify">Verify</option>
+        <option value="Cleared">Cleared</option>
+      </select>
       <button class="primary" type="submit">Add Loan Entry</button>
     </form>
-    <table>
-      <thead><tr><th>Member</th><th>Amount</th><th>Due</th></tr></thead>
-      <tbody id="l-rows"></tbody>
-    </table>
+
+    <div class="toolbar">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <input id="l-search" placeholder="Search member or note..." oninput="render()" />
+        <select id="l-filter" onchange="render()">
+          <option value="ALL">All statuses</option>
+          <option value="Active">Active</option>
+          <option value="Verify">Verify</option>
+          <option value="Cleared">Cleared</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="ghost" type="button" onclick="exportJson()">Export JSON</button>
+        <button class="ghost" type="button" onclick="resetSeed()">Reset to Ledger Seed</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Member</th>
+            <th>Amount</th>
+            <th>Due</th>
+            <th>Status</th>
+            <th>Source / Notes</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="l-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="panel-savings" class="panel">
+    <form onsubmit="addSavings(event)">
+      <input id="s-member" placeholder="Member name (e.g. Lucy Wangare)" required />
+      <input id="s-amount" type="number" step="1" placeholder="Amount (KES)" required />
+      <input id="s-note" placeholder="Month / Note (e.g. Dec B/F 2000)" />
+      <button class="primary" type="submit">Add Savings Entry</button>
+    </form>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Member</th><th>Amount</th><th>Note</th><th>Action</th></tr></thead>
+        <tbody id="s-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="panel-members" class="panel">
+    <div class="toolbar">
+      <input id="m-search" placeholder="Filter member directory..." oninput="renderMembers()" />
+      <span class="meta">Canonical naming: Lucy Wangare (Nderitu / Mrs. Nderitu)</span>
+    </div>
+    <ul class="notes-list" style="margin-bottom:12px;">
+      <li>Attendance/contribution header tally noted: 62,750; reconciliation tallies: 16×2000 (32,000), 10×2000, 18×3000.</li>
+      <li>Profit lines recorded across sheets: 221,000 (71k + 83k + 67k), 48,000 (11/7/25), 102,000 (21/9/25 &amp; 29/3/26), 165,000 (17/11/26).</li>
+      <li>Faint/blank/duplicate sheets flagged for manual check: 12 Mwangi USA, 14 Waigayo, 16 Mrs. Warome, 36 Joseph Kinyanjui, 37 Sammy Mali, 40 Kangethe/Kiricho.</li>
+    </ul>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Member</th><th>Sheet Ref</th></tr></thead>
+        <tbody id="m-rows"></tbody>
+      </table>
+    </div>
   </section>
 
   <script>
-    const KEY = 'imani_chama_v2_data';
-    const state = JSON.parse(localStorage.getItem(KEY) || '{"savings":[],"loans":[]}');
+    const KEY = 'imani_chama_v2_complete_v1';
+
+    const MEMBERS = [
+      [1, 'Kiiru', '001'], [2, 'Masikonde', '002'], [3, 'Kangethe', '003'], [4, 'Ndichu', '004'],
+      [5, 'John Chege', '005'], [6, 'Mutua', '006'], [7, 'Maina Kariuki', '007'], [8, 'Ngaahu', '008'],
+      [9, 'Charles Fundi', '009'], [10, 'Mama Ndungu', '010'], [11, 'Shobel', '011'], [12, 'Mwangi USA', '012'],
+      [13, 'Machiri', '013'], [14, 'Waigayo', '014'], [15, 'Lucy Wangare (Nderitu)', '015'], [16, 'Mrs. Warome', '016'],
+      [17, 'Mwangi Tumuti', '017'], [18, 'Gachucha', '018'], [19, 'Kim KAB', '019'], [20, 'Pst Mbugua', '020'],
+      [21, 'David Njeru', '021'], [22, 'Bob', '22'], [23, 'Isack Mbugua', '23'], [24, 'James Mburu', '24'],
+      [25, 'Samuel Mwangi', '25'], [26, 'Kariuki', '26'], [27, 'Kuria', '27'], [28, 'Wanjau', '28'],
+      [29, 'Simon Githuka', '29'], [30, 'Mama Kangethe', '30'], [31, 'Kabala', '31'], [32, "Mwangi Ndurung'a", '32'],
+      [33, 'Murgai', '33'], [34, 'Wachira Tumuti', '34'], [35, 'Peter Mauche', '35'], [36, 'Joseph Kinyanjui', '36'],
+      [37, 'Sammy Mali', '37'], [38, 'Patric Ndegwa', '38'], [39, 'Muchai', '39'], [40, 'Kangethe / Kiricho', '40'],
+      [41, 'Samuel Kihungi Waita', '41'], [42, 'Chairman Mwangi', '0025/0026'], [43, 'Ndumia', '0025'],
+      [44, 'Mwangi Joseph', '0026'], [45, 'Gacheri', '0026'], [46, 'Simon', '0026']
+    ];
+
+    const seedData = {
+      savings: [
+        { member: 'Shobel', amount: 2000, note: 'Row 3 B/F 2000' }
+      ],
+      loans: [
+        // Batch 1 (0001 / 0002 / 04 / 22 / 23 / 24)
+        { member: 'Group A Kiiru', amount: 80000, due: '2024-12-20', status: 'Cleared', source: '0001 · 20/11/24' },
+        { member: 'Group A Kiiru', amount: 50000, due: '2025-03-05', status: 'Cleared', source: '0001 · 20/11/25' },
+        { member: 'Group A Kiiru', amount: 50000, due: '', status: 'Cleared', source: '0001 · 11/4/25' },
+        { member: 'Member 0002', amount: 30000, due: '2024-12-12', status: 'Cleared', source: '0002 · 12/11/24' },
+        { member: 'Member 0002', amount: 30000, due: '2024-02-14', status: 'Cleared', source: '0002 · 12/11/24' },
+        { member: 'Member 0002', amount: 50000, due: '2025-04-04', status: 'Cleared', source: '0002 · 19/2/25' },
+        { member: 'Member 0002', amount: 50000, due: '2025-06-05', status: 'Cleared', source: '0002 · 14/3/25' },
+        { member: 'Member 0002', amount: 70000, due: '', status: 'Verify', source: '0002 · 8/9/25 (1750s)' },
+        { member: 'Bob', amount: 100000, due: '', status: 'Verify', source: '22 · 18/12/25 (check)' },
+        { member: 'Isack Mbugua', amount: 20000, due: '2024-08-03', status: 'Cleared', source: '23 · 3/7/24' },
+        { member: 'Isack Mbugua', amount: 20000, due: '2024-10-04', status: 'Cleared', source: '23 · 4/9/24' },
+        { member: 'Isack Mbugua', amount: 30000, due: '2024-12-06', status: 'Cleared', source: '23 · 6/11/24' },
+        { member: 'Isack Mbugua', amount: 20000, due: '', status: 'Cleared', source: '23 · 8/11/24' },
+        { member: 'Ndichu', amount: 70000, due: '', status: 'Verify', source: '04 · 30/9/25 (faint)' },
+        { member: 'James Mburu', amount: 20000, due: '2024-08-03', status: 'Cleared', source: '24 · 3/7/24' },
+        { member: 'James Mburu', amount: 20000, due: '2024-10-06', status: 'Cleared', source: '24 · 6/9/24' },
+        { member: 'James Mburu', amount: 30000, due: '2024-11-08', status: 'Cleared', source: '24 · 8/10/24' },
+        { member: 'James Mburu', amount: 30000, due: '2025-01-05', status: 'Cleared', source: '24 · 5/12/24' },
+        { member: 'James Mburu', amount: 50000, due: '2025-03-26', status: 'Cleared', source: '24 · 5/2/25' },
+        { member: 'James Mburu', amount: 70000, due: '', status: 'Active', source: '24 · 22/9/25' },
+
+        // Batch 2 (05 / 25 / 06 / 27 / 08 / 28 / 09)
+        { member: 'John Chege', amount: 50000, due: '2025-03-03', status: 'Verify', source: '05 · 18/11/25' },
+        { member: 'Samuel Mwangi', amount: 100000, due: '', status: 'Active', source: '25 · 10/12/25' },
+        { member: 'Kuria', amount: 70000, due: '2025-11-24', status: 'Active', source: '27 · 22/10/25' },
+        { member: 'Wanjau', amount: 50000, due: '2025-11-21', status: 'Active', source: '28 · 22/10/25' },
+        { member: 'Wanjau', amount: 100000, due: '', status: 'Active', source: '28 · 24/12/25' },
+        { member: 'Charles Fundi', amount: 30000, due: '2025-12-11', status: 'Verify', source: '09 · 21/10/25' },
+
+        // Batch 3 (30 / 11 / 31 / 32 / 13 / 33 / 34 / 15 / 18)
+        { member: 'Mama Kangethe', amount: 60000, due: '2025-12-08', status: 'Active', source: '30 · 8/10/25' },
+        { member: 'Shobel', amount: 70000, due: '', status: 'Active', source: '11 · 8/10/25' },
+        { member: 'Kabala', amount: 100000, due: '', status: 'Active', source: '31 · 18/12/25' },
+        { member: "Mwangi Ndurung'a", amount: 100000, due: '', status: 'Active', source: '32 · 11/12/25' },
+        { member: 'Murgai', amount: 50000, due: '', status: 'Active', source: '33 · 17/6/25' },
+        { member: 'Wachira Tumuti', amount: 40000, due: '', status: 'Active', source: '34 · 10/12/25' },
+        { member: 'Lucy Wangare (Nderitu)', amount: 70000, due: '', status: 'Active', source: '15 · 18/12/25' },
+        { member: 'Gachucha', amount: 30000, due: '', status: 'Active', source: '18 · 19/11/25' },
+
+        // Batch 4 (38 / 19 / 39 / 20 / 21 / 41)
+        { member: 'Patric Ndegwa', amount: 70000, due: '', status: 'Active', source: '38 · 13/12/25' },
+        { member: 'Kim KAB', amount: 70000, due: '2025-12-11', status: 'Active', source: '19 · 6/11/25' },
+        { member: 'Muchai', amount: 70000, due: '2025-12-10', status: 'Active', source: '39 · 10/9/25' },
+        { member: 'Pst Mbugua', amount: 70000, due: '2025-12-10', status: 'Active', source: '20 · 10/9/25' },
+        { member: 'David Njeru', amount: 70000, due: '', status: 'Active', source: '21 · 8/10/25' },
+        { member: 'Samuel Kihungi Waita', amount: 20000, due: '', status: 'Active', source: '41 · 19/11/25' },
+
+        // Batch 5 (2025 installment sheets 26288-26290)
+        { member: 'Kuria', amount: 50000, due: '2025-12-28', status: 'Verify', source: '2025 sheet · 13/11/25' },
+        { member: 'Chairman Mwangi', amount: 50000, due: '2025-12-28', status: 'Verify', source: '2025 sheet · 3/11/25' },
+        { member: 'Machiri', amount: 50000, due: '2025-12-28', status: 'Verify', source: '2025 sheet · 3/11/25' },
+        { member: 'Party Ndegwa', amount: 50000, due: '', status: 'Verify', source: '2025 sheet · 9/4/25' },
+        { member: 'Njeru', amount: 50000, due: '', status: 'Verify', source: '2025 sheet · 21/2/25' },
+        { member: 'Mama Kangethe', amount: 50000, due: '', status: 'Verify', source: '2025 sheet · 17/5/25' },
+
+        // Batch 6 (0024 / 0025 / 0026)
+        { member: 'Lucy Wangare', amount: 70000, due: '', status: 'Active', source: '0025 · 18/11/25' },
+        { member: 'Lucy Wangare', amount: 100000, due: '', status: 'Active', source: '0025 · 1/4/26' },
+        { member: 'Chairman Mwangi', amount: 100000, due: '', status: 'Active', source: '0025 · 10/12/25' },
+        { member: 'Ndumia', amount: 100000, due: '', status: 'Active', source: '0025 · 11/12/25' },
+        { member: 'Bob', amount: 100000, due: '', status: 'Verify', source: '0025 · 18/11/25' },
+        { member: 'Isack Mbugua', amount: 100000, due: '', status: 'Active', source: '0026 · 21/6/26' },
+        { member: 'Mauche', amount: 100000, due: '', status: 'Active', source: '0026 · 5/8/26' },
+        { member: 'Kinyanjui', amount: 100000, due: '', status: 'Active', source: '0026 · 5/8/26' },
+
+        // Batch 7 (26303 / 26304 late 2026 continuation)
+        { member: 'Kuria', amount: 80000, due: '', status: 'Active', source: '0026 · 25/10/26' },
+        { member: 'Ndichu', amount: 100000, due: '', status: 'Verify', source: '0026 · 27/10/26' },
+        { member: 'Njaahu', amount: 30000, due: '', status: 'Active', source: '0026 · 16/10/26' },
+        { member: 'Mama Kangethe', amount: 100000, due: '', status: 'Active', source: '0026 · 2/11/26' },
+        { member: 'Murgai', amount: 100000, due: '', status: 'Active', source: '0026 · 4/11/26' },
+        { member: 'Mwangi Joseph', amount: 70000, due: '', status: 'Active', source: '0026 · 18/11/26' },
+        { member: 'Mama Ndungu', amount: 100000, due: '', status: 'Active', source: '0026 · 18/11/26' },
+        { member: 'Wanjau', amount: 100000, due: '', status: 'Active', source: '0026 · 27/11/26' },
+        { member: 'Mutua', amount: 100000, due: '', status: 'Active', source: '0026 · 2/12/26' },
+        { member: 'Pst Mbugua', amount: 100000, due: '', status: 'Active', source: '0026 · 2/12/26' },
+        { member: 'Kiiru', amount: 100000, due: '', status: 'Active', source: '0026 · 2/12/26' },
+        { member: 'Wachira', amount: 100000, due: '', status: 'Active', source: '0026 · 9/12/26' },
+        { member: 'Gacheri', amount: 100000, due: '', status: 'Active', source: '0026 · 10/12/26' },
+        { member: 'Simon', amount: 100000, due: '', status: 'Active', source: '0026 · 10/12/26' },
+        { member: 'Kinyanjui', amount: 100000, due: '', status: 'Active', source: '0026 · 10/12/26' },
+        { member: 'Wachira Tumuti', amount: 50000, due: '', status: 'Active', source: '0026 · 19/12/26' },
+        { member: 'Kuria', amount: 80000, due: '', status: 'Active', source: '0026 · 22/12/26' },
+        { member: 'Waiganyo', amount: 80000, due: '', status: 'Active', source: '0026 · 28/12/26' }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem(KEY) || 'null') || structuredClone(seedData);
 
     function save() {
       localStorage.setItem(KEY, JSON.stringify(state));
       render();
+    }
+
+    function resetSeed() {
+      state = structuredClone(seedData);
+      save();
     }
 
     function switchTab(name) {
@@ -70,32 +365,118 @@
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
       document.getElementById('tab-' + name).classList.add('active');
       document.getElementById('panel-' + name).classList.add('active');
+      if (name === 'members') renderMembers();
     }
 
-    function addEntry(e, type) {
+    function addLoan(e) {
       e.preventDefault();
-      const member = document.getElementById(type[0] + '-member').value.trim();
-      const amount = Number(document.getElementById(type[0] + '-amount').value);
-      const due = type === 'loans' ? document.getElementById('l-due').value : '';
+      const member = document.getElementById('l-member').value.trim();
+      const amount = Number(document.getElementById('l-amount').value);
+      const due = document.getElementById('l-due').value;
+      const source = document.getElementById('l-source').value.trim() || 'Manual entry';
+      const status = document.getElementById('l-status').value;
       if (!member || Number.isNaN(amount)) return;
-      state[type].push({ member, amount, due });
+      state.loans.unshift({ member, amount, due, status, source });
       e.target.reset();
       save();
     }
 
-    function render() {
-      const sSum = state.savings.reduce((a, b) => a + b.amount, 0);
-      const lSum = state.loans.reduce((a, b) => a + b.amount, 0);
-      document.getElementById('savings-summary').textContent = 'Total Savings: ' + sSum.toLocaleString();
-      document.getElementById('loans-summary').textContent = 'Total Loans: ' + lSum.toLocaleString();
+    function addSavings(e) {
+      e.preventDefault();
+      const member = document.getElementById('s-member').value.trim();
+      const amount = Number(document.getElementById('s-amount').value);
+      const note = document.getElementById('s-note').value.trim();
+      if (!member || Number.isNaN(amount)) return;
+      state.savings.unshift({ member, amount, note });
+      e.target.reset();
+      save();
+    }
 
-      document.getElementById('s-rows').innerHTML = state.savings
-        .map(r => `<tr><td>${r.member}</td><td>${r.amount.toLocaleString()}</td></tr>`).join('');
-      document.getElementById('l-rows').innerHTML = state.loans
-        .map(r => `<tr><td>${r.member}</td><td>${r.amount.toLocaleString()}</td><td>${r.due || '-'}</td></tr>`).join('');
+    function toggleStatus(idx) {
+      const order = ['Active', 'Verify', 'Cleared'];
+      const cur = state.loans[idx].status || 'Active';
+      state.loans[idx].status = order[(order.indexOf(cur) + 1) % order.length];
+      save();
+    }
+
+    function deleteLoan(idx) {
+      state.loans.splice(idx, 1);
+      save();
+    }
+
+    function deleteSavings(idx) {
+      state.savings.splice(idx, 1);
+      save();
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'imani-chama-ledger.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function render() {
+      const q = (document.getElementById('l-search')?.value || '').toLowerCase();
+      const filter = document.getElementById('l-filter')?.value || 'ALL';
+
+      const filtered = state.loans
+        .map((r, idx) => ({ r, idx }))
+        .filter(({ r }) => {
+          const matchesStatus = filter === 'ALL' || (r.status || 'Active') === filter;
+          const matchesQ = !q || `${r.member} ${r.source || ''} ${r.status || ''}`.toLowerCase().includes(q);
+          return matchesStatus && matchesQ;
+        });
+
+      const sSum = state.savings.reduce((a, b) => a + Number(b.amount || 0), 0);
+      const lSum = filtered.reduce((a, { r }) => a + Number(r.amount || 0), 0);
+
+      document.getElementById('kpi-savings').textContent = sSum.toLocaleString();
+      document.getElementById('kpi-loans').textContent = lSum.toLocaleString();
+      document.getElementById('kpi-count').textContent = String(filtered.length);
+      document.getElementById('kpi-members').textContent = String(MEMBERS.length);
+
+      document.getElementById('l-rows').innerHTML = filtered.map(({ r, idx }) => {
+        const st = r.status || 'Active';
+        const cls = st === 'Cleared' ? 'cleared' : st === 'Verify' ? 'verify' : 'active';
+        return `<tr>
+          <td><strong>${esc(r.member)}</strong></td>
+          <td>${Number(r.amount || 0).toLocaleString()}</td>
+          <td>${esc(r.due || '-')}</td>
+          <td><span class="badge ${cls}">${esc(st)}</span></td>
+          <td class="meta">${esc(r.source || '')}</td>
+          <td style="white-space:nowrap;">
+            <button class="ghost" onclick="toggleStatus(${idx})">Cycle</button>
+            <button class="ghost" onclick="deleteLoan(${idx})">Del</button>
+          </td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('s-rows').innerHTML = state.savings.map((r, idx) => `<tr>
+        <td><strong>${esc(r.member)}</strong></td>
+        <td>${Number(r.amount || 0).toLocaleString()}</td>
+        <td class="meta">${esc(r.note || '-')}</td>
+        <td><button class="ghost" onclick="deleteSavings(${idx})">Del</button></td>
+      </tr>`).join('');
+    }
+
+    function renderMembers() {
+      const q = (document.getElementById('m-search')?.value || '').toLowerCase();
+      const rows = MEMBERS.filter(([, name, ref]) => !q || `${name} ${ref}`.toLowerCase().includes(q));
+      document.getElementById('m-rows').innerHTML = rows.map(([num, name, ref]) =>
+        `<tr><td>${num}</td><td>${esc(name)}</td><td class="meta">${esc(ref)}</td></tr>`
+      ).join('');
     }
 
     render();
+    renderMembers();
   </script>
 </body>
 </html>
@@ -104,66 +485,361 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Imani Chama</title>
+  <title>Imani Chama Ledger</title>
   <style>
-    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; }
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #162033;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --border: #334155;
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 16px; }
-    h1 { margin: 0 0 12px; font-size: 1.35rem; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
-    .tabs button { flex: 1; padding: 10px; border: 0; border-radius: 8px; background: var(--card); color: var(--text); font-weight: 600; }
-    .tabs button.active { background: var(--accent); color: #0f172a; }
-    .panel { display: none; background: var(--card); border-radius: 12px; padding: 14px; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    h1 { margin: 0; font-size: 1.35rem; }
+    .meta { color: var(--muted); font-size: 0.85rem; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .kpi .label { color: var(--muted); font-size: 0.78rem; }
+    .kpi .val { font-size: 1.05rem; font-weight: 700; margin-top: 2px; }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .tabs button {
+      flex: 1 1 110px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tabs button.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+    .panel {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
     .panel.active { display: block; }
-    form { display: grid; gap: 8px; margin-bottom: 14px; }
-    input, select { padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: var(--text); }
-    button.primary { padding: 10px; border: 0; border-radius: 8px; background: var(--accent); color: #0f172a; font-weight: 700; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #334155; }
-    .summary { color: var(--muted); margin-bottom: 10px; font-size: 0.9rem; }
+    form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    input, select {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+    button.primary {
+      padding: 10px 14px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.ghost {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    .badge.active { background: rgba(56, 189, 248, 0.18); color: var(--accent); }
+    .badge.verify { background: rgba(245, 158, 11, 0.18); color: var(--warn); }
+    .badge.cleared { background: rgba(34, 197, 94, 0.18); color: var(--ok); }
+    .notes-list { margin: 0; padding-left: 18px; color: var(--muted); font-size: 0.86rem; line-height: 1.5; }
   </style>
 </head>
 <body>
-  <h1>Imani Chama Ledger</h1>
-  <div class="tabs">
-    <button id="tab-savings" class="active" onclick="switchTab('savings')">Savings Book</button>
-    <button id="tab-loans" onclick="switchTab('loans')">Loan Book</button>
-  </div>
+  <header>
+    <h1>Imani Chama Ledger</h1>
+    <div class="meta">Repo: imani-chama-v2- · Lock-free · Profit notes: 221k / 102k / 165k / 102k</div>
+  </header>
 
-  <section id="panel-savings" class="panel active">
-    <div id="savings-summary" class="summary">Total Savings: 0</div>
-    <form onsubmit="addEntry(event, 'savings')">
-      <input id="s-member" placeholder="Member name (e.g. Lucy Wangare)" required />
-      <input id="s-amount" type="number" step="0.01" placeholder="Amount" required />
-      <button class="primary" type="submit">Add Savings Entry</button>
-    </form>
-    <table>
-      <thead><tr><th>Member</th><th>Amount</th></tr></thead>
-      <tbody id="s-rows"></tbody>
-    </table>
+  <section class="kpis">
+    <div class="kpi"><div class="label">Total Savings</div><div id="kpi-savings" class="val">0</div></div>
+    <div class="kpi"><div class="label">Tracked Loans (Filtered)</div><div id="kpi-loans" class="val">0</div></div>
+    <div class="kpi"><div class="label">Loan Entries</div><div id="kpi-count" class="val">0</div></div>
+    <div class="kpi"><div class="label">Directory Members</div><div id="kpi-members" class="val">0</div></div>
   </section>
 
-  <section id="panel-loans" class="panel">
-    <div id="loans-summary" class="summary">Total Loans: 0</div>
-    <form onsubmit="addEntry(event, 'loans')">
-      <input id="l-member" placeholder="Member name (e.g. Chairman Mwangi)" required />
-      <input id="l-amount" type="number" step="0.01" placeholder="Loan amount" required />
+  <div class="tabs">
+    <button id="tab-loans" class="active" onclick="switchTab('loans')">Loan Book</button>
+    <button id="tab-savings" onclick="switchTab('savings')">Savings Book</button>
+    <button id="tab-members" onclick="switchTab('members')">Members &amp; Notes</button>
+  </div>
+
+  <section id="panel-loans" class="panel active">
+    <form onsubmit="addLoan(event)">
+      <input id="l-member" placeholder="Member name (e.g. Lucy Wangare)" required />
+      <input id="l-amount" type="number" step="1" placeholder="Amount (KES)" required />
       <input id="l-due" type="date" />
+      <input id="l-source" placeholder="Register / Date (e.g. 0026 · 28/12/26)" />
+      <select id="l-status">
+        <option value="Active">Active</option>
+        <option value="Verify">Verify</option>
+        <option value="Cleared">Cleared</option>
+      </select>
       <button class="primary" type="submit">Add Loan Entry</button>
     </form>
-    <table>
-      <thead><tr><th>Member</th><th>Amount</th><th>Due</th></tr></thead>
-      <tbody id="l-rows"></tbody>
-    </table>
+
+    <div class="toolbar">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <input id="l-search" placeholder="Search member or note..." oninput="render()" />
+        <select id="l-filter" onchange="render()">
+          <option value="ALL">All statuses</option>
+          <option value="Active">Active</option>
+          <option value="Verify">Verify</option>
+          <option value="Cleared">Cleared</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="ghost" type="button" onclick="exportJson()">Export JSON</button>
+        <button class="ghost" type="button" onclick="resetSeed()">Reset to Ledger Seed</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Member</th>
+            <th>Amount</th>
+            <th>Due</th>
+            <th>Status</th>
+            <th>Source / Notes</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="l-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="panel-savings" class="panel">
+    <form onsubmit="addSavings(event)">
+      <input id="s-member" placeholder="Member name (e.g. Lucy Wangare)" required />
+      <input id="s-amount" type="number" step="1" placeholder="Amount (KES)" required />
+      <input id="s-note" placeholder="Month / Note (e.g. Dec B/F 2000)" />
+      <button class="primary" type="submit">Add Savings Entry</button>
+    </form>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Member</th><th>Amount</th><th>Note</th><th>Action</th></tr></thead>
+        <tbody id="s-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="panel-members" class="panel">
+    <div class="toolbar">
+      <input id="m-search" placeholder="Filter member directory..." oninput="renderMembers()" />
+      <span class="meta">Canonical naming: Lucy Wangare (Nderitu / Mrs. Nderitu)</span>
+    </div>
+    <ul class="notes-list" style="margin-bottom:12px;">
+      <li>Attendance/contribution header tally noted: 62,750; reconciliation tallies: 16×2000 (32,000), 10×2000, 18×3000.</li>
+      <li>Profit lines recorded across sheets: 221,000 (71k + 83k + 67k), 48,000 (11/7/25), 102,000 (21/9/25 &amp; 29/3/26), 165,000 (17/11/26).</li>
+      <li>Faint/blank/duplicate sheets flagged for manual check: 12 Mwangi USA, 14 Waigayo, 16 Mrs. Warome, 36 Joseph Kinyanjui, 37 Sammy Mali, 40 Kangethe/Kiricho.</li>
+    </ul>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Member</th><th>Sheet Ref</th></tr></thead>
+        <tbody id="m-rows"></tbody>
+      </table>
+    </div>
   </section>
 
   <script>
-    const KEY = 'imani_chama_v2_data';
-    const state = JSON.parse(localStorage.getItem(KEY) || '{"savings":[],"loans":[]}');
+    const KEY = 'imani_chama_v2_complete_v1';
+
+    const MEMBERS = [
+      [1, 'Kiiru', '001'], [2, 'Masikonde', '002'], [3, 'Kangethe', '003'], [4, 'Ndichu', '004'],
+      [5, 'John Chege', '005'], [6, 'Mutua', '006'], [7, 'Maina Kariuki', '007'], [8, 'Ngaahu', '008'],
+      [9, 'Charles Fundi', '009'], [10, 'Mama Ndungu', '010'], [11, 'Shobel', '011'], [12, 'Mwangi USA', '012'],
+      [13, 'Machiri', '013'], [14, 'Waigayo', '014'], [15, 'Lucy Wangare (Nderitu)', '015'], [16, 'Mrs. Warome', '016'],
+      [17, 'Mwangi Tumuti', '017'], [18, 'Gachucha', '018'], [19, 'Kim KAB', '019'], [20, 'Pst Mbugua', '020'],
+      [21, 'David Njeru', '021'], [22, 'Bob', '22'], [23, 'Isack Mbugua', '23'], [24, 'James Mburu', '24'],
+      [25, 'Samuel Mwangi', '25'], [26, 'Kariuki', '26'], [27, 'Kuria', '27'], [28, 'Wanjau', '28'],
+      [29, 'Simon Githuka', '29'], [30, 'Mama Kangethe', '30'], [31, 'Kabala', '31'], [32, "Mwangi Ndurung'a", '32'],
+      [33, 'Murgai', '33'], [34, 'Wachira Tumuti', '34'], [35, 'Peter Mauche', '35'], [36, 'Joseph Kinyanjui', '36'],
+      [37, 'Sammy Mali', '37'], [38, 'Patric Ndegwa', '38'], [39, 'Muchai', '39'], [40, 'Kangethe / Kiricho', '40'],
+      [41, 'Samuel Kihungi Waita', '41'], [42, 'Chairman Mwangi', '0025/0026'], [43, 'Ndumia', '0025'],
+      [44, 'Mwangi Joseph', '0026'], [45, 'Gacheri', '0026'], [46, 'Simon', '0026']
+    ];
+
+    const seedData = {
+      savings: [
+        { member: 'Shobel', amount: 2000, note: 'Row 3 B/F 2000' }
+      ],
+      loans: [
+        // Batch 1 (0001 / 0002 / 04 / 22 / 23 / 24)
+        { member: 'Group A Kiiru', amount: 80000, due: '2024-12-20', status: 'Cleared', source: '0001 · 20/11/24' },
+        { member: 'Group A Kiiru', amount: 50000, due: '2025-03-05', status: 'Cleared', source: '0001 · 20/11/25' },
+        { member: 'Group A Kiiru', amount: 50000, due: '', status: 'Cleared', source: '0001 · 11/4/25' },
+        { member: 'Member 0002', amount: 30000, due: '2024-12-12', status: 'Cleared', source: '0002 · 12/11/24' },
+        { member: 'Member 0002', amount: 30000, due: '2024-02-14', status: 'Cleared', source: '0002 · 12/11/24' },
+        { member: 'Member 0002', amount: 50000, due: '2025-04-04', status: 'Cleared', source: '0002 · 19/2/25' },
+        { member: 'Member 0002', amount: 50000, due: '2025-06-05', status: 'Cleared', source: '0002 · 14/3/25' },
+        { member: 'Member 0002', amount: 70000, due: '', status: 'Verify', source: '0002 · 8/9/25 (1750s)' },
+        { member: 'Bob', amount: 100000, due: '', status: 'Verify', source: '22 · 18/12/25 (check)' },
+        { member: 'Isack Mbugua', amount: 20000, due: '2024-08-03', status: 'Cleared', source: '23 · 3/7/24' },
+        { member: 'Isack Mbugua', amount: 20000, due: '2024-10-04', status: 'Cleared', source: '23 · 4/9/24' },
+        { member: 'Isack Mbugua', amount: 30000, due: '2024-12-06', status: 'Cleared', source: '23 · 6/11/24' },
+        { member: 'Isack Mbugua', amount: 20000, due: '', status: 'Cleared', source: '23 · 8/11/24' },
+        { member: 'Ndichu', amount: 70000, due: '', status: 'Verify', source: '04 · 30/9/25 (faint)' },
+        { member: 'James Mburu', amount: 20000, due: '2024-08-03', status: 'Cleared', source: '24 · 3/7/24' },
+        { member: 'James Mburu', amount: 20000, due: '2024-10-06', status: 'Cleared', source: '24 · 6/9/24' },
+        { member: 'James Mburu', amount: 30000, due: '2024-11-08', status: 'Cleared', source: '24 · 8/10/24' },
+        { member: 'James Mburu', amount: 30000, due: '2025-01-05', status: 'Cleared', source: '24 · 5/12/24' },
+        { member: 'James Mburu', amount: 50000, due: '2025-03-26', status: 'Cleared', source: '24 · 5/2/25' },
+        { member: 'James Mburu', amount: 70000, due: '', status: 'Active', source: '24 · 22/9/25' },
+
+        // Batch 2 (05 / 25 / 06 / 27 / 08 / 28 / 09)
+        { member: 'John Chege', amount: 50000, due: '2025-03-03', status: 'Verify', source: '05 · 18/11/25' },
+        { member: 'Samuel Mwangi', amount: 100000, due: '', status: 'Active', source: '25 · 10/12/25' },
+        { member: 'Kuria', amount: 70000, due: '2025-11-24', status: 'Active', source: '27 · 22/10/25' },
+        { member: 'Wanjau', amount: 50000, due: '2025-11-21', status: 'Active', source: '28 · 22/10/25' },
+        { member: 'Wanjau', amount: 100000, due: '', status: 'Active', source: '28 · 24/12/25' },
+        { member: 'Charles Fundi', amount: 30000, due: '2025-12-11', status: 'Verify', source: '09 · 21/10/25' },
+
+        // Batch 3 (30 / 11 / 31 / 32 / 13 / 33 / 34 / 15 / 18)
+        { member: 'Mama Kangethe', amount: 60000, due: '2025-12-08', status: 'Active', source: '30 · 8/10/25' },
+        { member: 'Shobel', amount: 70000, due: '', status: 'Active', source: '11 · 8/10/25' },
+        { member: 'Kabala', amount: 100000, due: '', status: 'Active', source: '31 · 18/12/25' },
+        { member: "Mwangi Ndurung'a", amount: 100000, due: '', status: 'Active', source: '32 · 11/12/25' },
+        { member: 'Murgai', amount: 50000, due: '', status: 'Active', source: '33 · 17/6/25' },
+        { member: 'Wachira Tumuti', amount: 40000, due: '', status: 'Active', source: '34 · 10/12/25' },
+        { member: 'Lucy Wangare (Nderitu)', amount: 70000, due: '', status: 'Active', source: '15 · 18/12/25' },
+        { member: 'Gachucha', amount: 30000, due: '', status: 'Active', source: '18 · 19/11/25' },
+
+        // Batch 4 (38 / 19 / 39 / 20 / 21 / 41)
+        { member: 'Patric Ndegwa', amount: 70000, due: '', status: 'Active', source: '38 · 13/12/25' },
+        { member: 'Kim KAB', amount: 70000, due: '2025-12-11', status: 'Active', source: '19 · 6/11/25' },
+        { member: 'Muchai', amount: 70000, due: '2025-12-10', status: 'Active', source: '39 · 10/9/25' },
+        { member: 'Pst Mbugua', amount: 70000, due: '2025-12-10', status: 'Active', source: '20 · 10/9/25' },
+        { member: 'David Njeru', amount: 70000, due: '', status: 'Active', source: '21 · 8/10/25' },
+        { member: 'Samuel Kihungi Waita', amount: 20000, due: '', status: 'Active', source: '41 · 19/11/25' },
+
+        // Batch 5 (2025 installment sheets 26288-26290)
+        { member: 'Kuria', amount: 50000, due: '2025-12-28', status: 'Verify', source: '2025 sheet · 13/11/25' },
+        { member: 'Chairman Mwangi', amount: 50000, due: '2025-12-28', status: 'Verify', source: '2025 sheet · 3/11/25' },
+        { member: 'Machiri', amount: 50000, due: '2025-12-28', status: 'Verify', source: '2025 sheet · 3/11/25' },
+        { member: 'Party Ndegwa', amount: 50000, due: '', status: 'Verify', source: '2025 sheet · 9/4/25' },
+        { member: 'Njeru', amount: 50000, due: '', status: 'Verify', source: '2025 sheet · 21/2/25' },
+        { member: 'Mama Kangethe', amount: 50000, due: '', status: 'Verify', source: '2025 sheet · 17/5/25' },
+
+        // Batch 6 (0024 / 0025 / 0026)
+        { member: 'Lucy Wangare', amount: 70000, due: '', status: 'Active', source: '0025 · 18/11/25' },
+        { member: 'Lucy Wangare', amount: 100000, due: '', status: 'Active', source: '0025 · 1/4/26' },
+        { member: 'Chairman Mwangi', amount: 100000, due: '', status: 'Active', source: '0025 · 10/12/25' },
+        { member: 'Ndumia', amount: 100000, due: '', status: 'Active', source: '0025 · 11/12/25' },
+        { member: 'Bob', amount: 100000, due: '', status: 'Verify', source: '0025 · 18/11/25' },
+        { member: 'Isack Mbugua', amount: 100000, due: '', status: 'Active', source: '0026 · 21/6/26' },
+        { member: 'Mauche', amount: 100000, due: '', status: 'Active', source: '0026 · 5/8/26' },
+        { member: 'Kinyanjui', amount: 100000, due: '', status: 'Active', source: '0026 · 5/8/26' },
+
+        // Batch 7 (26303 / 26304 late 2026 continuation)
+        { member: 'Kuria', amount: 80000, due: '', status: 'Active', source: '0026 · 25/10/26' },
+        { member: 'Ndichu', amount: 100000, due: '', status: 'Verify', source: '0026 · 27/10/26' },
+        { member: 'Njaahu', amount: 30000, due: '', status: 'Active', source: '0026 · 16/10/26' },
+        { member: 'Mama Kangethe', amount: 100000, due: '', status: 'Active', source: '0026 · 2/11/26' },
+        { member: 'Murgai', amount: 100000, due: '', status: 'Active', source: '0026 · 4/11/26' },
+        { member: 'Mwangi Joseph', amount: 70000, due: '', status: 'Active', source: '0026 · 18/11/26' },
+        { member: 'Mama Ndungu', amount: 100000, due: '', status: 'Active', source: '0026 · 18/11/26' },
+        { member: 'Wanjau', amount: 100000, due: '', status: 'Active', source: '0026 · 27/11/26' },
+        { member: 'Mutua', amount: 100000, due: '', status: 'Active', source: '0026 · 2/12/26' },
+        { member: 'Pst Mbugua', amount: 100000, due: '', status: 'Active', source: '0026 · 2/12/26' },
+        { member: 'Kiiru', amount: 100000, due: '', status: 'Active', source: '0026 · 2/12/26' },
+        { member: 'Wachira', amount: 100000, due: '', status: 'Active', source: '0026 · 9/12/26' },
+        { member: 'Gacheri', amount: 100000, due: '', status: 'Active', source: '0026 · 10/12/26' },
+        { member: 'Simon', amount: 100000, due: '', status: 'Active', source: '0026 · 10/12/26' },
+        { member: 'Kinyanjui', amount: 100000, due: '', status: 'Active', source: '0026 · 10/12/26' },
+        { member: 'Wachira Tumuti', amount: 50000, due: '', status: 'Active', source: '0026 · 19/12/26' },
+        { member: 'Kuria', amount: 80000, due: '', status: 'Active', source: '0026 · 22/12/26' },
+        { member: 'Waiganyo', amount: 80000, due: '', status: 'Active', source: '0026 · 28/12/26' }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem(KEY) || 'null') || structuredClone(seedData);
 
     function save() {
       localStorage.setItem(KEY, JSON.stringify(state));
       render();
+    }
+
+    function resetSeed() {
+      state = structuredClone(seedData);
+      save();
     }
 
     function switchTab(name) {
@@ -171,32 +847,118 @@
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
       document.getElementById('tab-' + name).classList.add('active');
       document.getElementById('panel-' + name).classList.add('active');
+      if (name === 'members') renderMembers();
     }
 
-    function addEntry(e, type) {
+    function addLoan(e) {
       e.preventDefault();
-      const member = document.getElementById(type[0] + '-member').value.trim();
-      const amount = Number(document.getElementById(type[0] + '-amount').value);
-      const due = type === 'loans' ? document.getElementById('l-due').value : '';
+      const member = document.getElementById('l-member').value.trim();
+      const amount = Number(document.getElementById('l-amount').value);
+      const due = document.getElementById('l-due').value;
+      const source = document.getElementById('l-source').value.trim() || 'Manual entry';
+      const status = document.getElementById('l-status').value;
       if (!member || Number.isNaN(amount)) return;
-      state[type].push({ member, amount, due });
+      state.loans.unshift({ member, amount, due, status, source });
       e.target.reset();
       save();
     }
 
-    function render() {
-      const sSum = state.savings.reduce((a, b) => a + b.amount, 0);
-      const lSum = state.loans.reduce((a, b) => a + b.amount, 0);
-      document.getElementById('savings-summary').textContent = 'Total Savings: ' + sSum.toLocaleString();
-      document.getElementById('loans-summary').textContent = 'Total Loans: ' + lSum.toLocaleString();
+    function addSavings(e) {
+      e.preventDefault();
+      const member = document.getElementById('s-member').value.trim();
+      const amount = Number(document.getElementById('s-amount').value);
+      const note = document.getElementById('s-note').value.trim();
+      if (!member || Number.isNaN(amount)) return;
+      state.savings.unshift({ member, amount, note });
+      e.target.reset();
+      save();
+    }
 
-      document.getElementById('s-rows').innerHTML = state.savings
-        .map(r => `<tr><td>${r.member}</td><td>${r.amount.toLocaleString()}</td></tr>`).join('');
-      document.getElementById('l-rows').innerHTML = state.loans
-        .map(r => `<tr><td>${r.member}</td><td>${r.amount.toLocaleString()}</td><td>${r.due || '-'}</td></tr>`).join('');
+    function toggleStatus(idx) {
+      const order = ['Active', 'Verify', 'Cleared'];
+      const cur = state.loans[idx].status || 'Active';
+      state.loans[idx].status = order[(order.indexOf(cur) + 1) % order.length];
+      save();
+    }
+
+    function deleteLoan(idx) {
+      state.loans.splice(idx, 1);
+      save();
+    }
+
+    function deleteSavings(idx) {
+      state.savings.splice(idx, 1);
+      save();
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'imani-chama-ledger.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function render() {
+      const q = (document.getElementById('l-search')?.value || '').toLowerCase();
+      const filter = document.getElementById('l-filter')?.value || 'ALL';
+
+      const filtered = state.loans
+        .map((r, idx) => ({ r, idx }))
+        .filter(({ r }) => {
+          const matchesStatus = filter === 'ALL' || (r.status || 'Active') === filter;
+          const matchesQ = !q || `${r.member} ${r.source || ''} ${r.status || ''}`.toLowerCase().includes(q);
+          return matchesStatus && matchesQ;
+        });
+
+      const sSum = state.savings.reduce((a, b) => a + Number(b.amount || 0), 0);
+      const lSum = filtered.reduce((a, { r }) => a + Number(r.amount || 0), 0);
+
+      document.getElementById('kpi-savings').textContent = sSum.toLocaleString();
+      document.getElementById('kpi-loans').textContent = lSum.toLocaleString();
+      document.getElementById('kpi-count').textContent = String(filtered.length);
+      document.getElementById('kpi-members').textContent = String(MEMBERS.length);
+
+      document.getElementById('l-rows').innerHTML = filtered.map(({ r, idx }) => {
+        const st = r.status || 'Active';
+        const cls = st === 'Cleared' ? 'cleared' : st === 'Verify' ? 'verify' : 'active';
+        return `<tr>
+          <td><strong>${esc(r.member)}</strong></td>
+          <td>${Number(r.amount || 0).toLocaleString()}</td>
+          <td>${esc(r.due || '-')}</td>
+          <td><span class="badge ${cls}">${esc(st)}</span></td>
+          <td class="meta">${esc(r.source || '')}</td>
+          <td style="white-space:nowrap;">
+            <button class="ghost" onclick="toggleStatus(${idx})">Cycle</button>
+            <button class="ghost" onclick="deleteLoan(${idx})">Del</button>
+          </td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('s-rows').innerHTML = state.savings.map((r, idx) => `<tr>
+        <td><strong>${esc(r.member)}</strong></td>
+        <td>${Number(r.amount || 0).toLocaleString()}</td>
+        <td class="meta">${esc(r.note || '-')}</td>
+        <td><button class="ghost" onclick="deleteSavings(${idx})">Del</button></td>
+      </tr>`).join('');
+    }
+
+    function renderMembers() {
+      const q = (document.getElementById('m-search')?.value || '').toLowerCase();
+      const rows = MEMBERS.filter(([, name, ref]) => !q || `${name} ${ref}`.toLowerCase().includes(q));
+      document.getElementById('m-rows').innerHTML = rows.map(([num, name, ref]) =>
+        `<tr><td>${num}</td><td>${esc(name)}</td><td class="meta">${esc(ref)}</td></tr>`
+      ).join('');
     }
 
     render();
+    renderMembers();
   </script>
 </body>
 </html>
