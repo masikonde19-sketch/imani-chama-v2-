@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Imani Chama</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1220; --panel: #131c2e; --panel-2: #1b2740; --text: #f1f5f9;
+      --muted: #94a3b8; --ok: #22c55e; --no: #ef4444; --scan: #f59e0b; --line: #2a3958;
+    }
+    :root[data-theme="light"] {
+      --bg: #f6f7f4; --panel: #ffffff; --panel-2: #eef2ee; --text: #1d2420;
+      --muted: #5a655e; --ok: #1f7a4d; --no: #dc2626; --scan: #d97706; --line: #d4dcd4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: 112px;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--bg); border-bottom: 1px solid var(--line);
+      padding: 10px 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    }
+    button, input, textarea, select {
+      font: inherit; color: var(--text); background: var(--panel-2);
+      border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px;
+    }
+    button { cursor: pointer; font-weight: 600; touch-action: manipulation; }
+    button.on, .tab.active { background: var(--ok); color: #052e16; border-color: var(--ok); }
+    .btn-scan { background: var(--scan); color: #1a1200; border-color: var(--scan); }
+    main { max-width: 1080px; margin: 12px auto; padding: 0 12px; }
+    .note-bar {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+      padding: 8px 12px; margin-bottom: 10px; font-size: 0.82rem; color: var(--muted);
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--line);
+      border-radius: 12px; overflow: hidden; margin-bottom: 12px;
+    }
+    .card-pad { padding: 14px; }
+    .card-pad h2 { margin: 0 0 10px; font-size: 1rem; }
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    .field label { font-size: 0.78rem; color: var(--muted); }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px; border-bottom: 1px solid var(--line); }
+    .toolbar input { flex: 1; min-width: 150px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+    th { color: var(--muted); font-size: 0.76rem; }
+    .link-name { background: none; border: none; color: #7dd3fc; padding: 0; font-weight: 600; text-align: left; }
+    :root[data-theme="light"] .link-name { color: #0f5c8a; }
+    .status-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .status-pill.paid { background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid var(--ok); }
+    .status-pill.unpaid { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid var(--no); }
+    .mini { padding: 6px 9px; font-size: 0.78rem; }
+    .full { width: 100%; margin-top: 6px; }
+    .row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .row-btns button { flex: 1; min-width: 90px; }
+    .hidden { display: none; }
+    .bottom-strip {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+      background: #090f1b; border-top: 1px solid var(--line); padding: 8px 10px;
+    }
+    :root[data-theme="light"] .bottom-strip { background: #e8ede8; }
+    .bottom-title { font-size: 0.72rem; color: var(--muted); margin-bottom: 6px; }
+    .bottom-grid { display: flex; gap: 6px; overflow-x: auto; }
+    .chip-btn { padding: 6px 10px; font-size: 0.78rem; white-space: nowrap; border-radius: 999px; }
+    .modal {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.84);
+      display: none; align-items: center; justify-content: center; padding: 12px; z-index: 40;
+    }
+    .modal.open { display: flex; }
+    .sheet {
+      width: 100%; max-width: 580px; max-height: 90vh; overflow-y: auto;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px;
+    }
+    .sheet-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .profile-box {
+      background: var(--panel-2); border: 1px solid var(--line);
+      border-radius: 10px; padding: 10px; margin: 10px 0; font-size: 0.86rem; line-height: 1.5;
+    }
+    .preview { width: 100%; max-height: 190px; object-fit: contain; border-radius: 8px; margin: 8px 0; background: #070c16; }
+    .status { color: var(--muted); font-size: 0.84rem; margin: 8px 0; }
+    #lock {
+      position: fixed; inset: 0; background: var(--bg);
+      display: none; align-items: center; justify-content: center; z-index: 99; padding: 20px;
+    }
+    #lock.open { display: flex; }
+    #lock > div { max-width: 320px; width: 100%; text-align: center; }
+    #lock input { text-align: center; font-size: 22px; letter-spacing: 6px; width: 100%; margin: 12px 0; }
+  </style>
+</head>
+<body>
+  <div id="lock">
+    <div>
+      <h2 id="lockTitle" style="margin:0 0 6px">Imani Chama</h2>
+      <div class="status">Enter password to unlock</div>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="12" autocomplete="off" />
+      <button type="button" class="tab active full" id="unlockBtn">Open</button>
+      <div class="status" id="pinErr"></div>
+    </div>
+  </div>
+
+  <header>
+    <button type="button" class="btn-scan" id="openScan">Scan Photo</button>
+    <button type="button" class="tab active" data-view="loans">Loans</button>
+    <button type="button" class="tab" data-view="savings">Savings</button>
+    <button type="button" class="tab" data-view="profiles">Profiles</button>
+    <button type="button" class="tab" data-view="settings">Settings</button>
+    <button type="button" id="exportBtn">Export</button>
+    <button type="button" id="importBtn">Import</button>
+    <input type="file" id="importFile" accept=".json" class="hidden" />
+  </header>
+
+  <main>
+    <div class="note-bar" id="topMeta">
+      Book profit notes: 98,000 (page 0026) · 145,000 as at July · 121,000 profit as at Sept.
+    </div>
+
+    <section id="view-loans" class="card">
+      <div class="toolbar">
+        <input id="loanSearch" placeholder="Search loan..." />
+        <button type="button" class="mini" id="addLoanBtn">+ Loan</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Member</th><th>Borrowed</th><th>Paid</th><th>Balance</th><th>Start</th><th>Duration</th><th>Due Date</th><th>Note</th><th></th></tr></thead>
+          <tbody id="loanRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="view-savings" class="card hidden">
+      <div class="toolbar">
+        <input id="savSearch" placeholder="Search savings..." />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Member</th><th>Status</th><th>Toggle</th></tr></thead>
+          <tbody id="savRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="view-profiles" class="card hidden">
+      <div class="toolbar">
+        <input id="profSearch" placeholder="Search member profile or phone..." />
+        <button type="button" class="mini" id="addMemberBtn">+ Member</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Member</th><th>Phone</th><th>Savings</th><th>Borrowed</th><th>Balance</th><th>Action</th></tr></thead>
+          <tbody id="profRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="view-settings" class="hidden">
+      <div class="card card-pad">
+        <h2>Group Details</h2>
+        <div class="field"><label>Chama name</label><input id="cfgName" /></div>
+        <div class="field"><label>Account / Paybill details</label><input id="cfgAcct" placeholder="e.g. Equity Bank · Account 1230181043447" /></div>
+        <div class="field"><label>Usual monthly savings (KES)</label><input id="cfgDefaultSav" type="number" min="0" /></div>
+        <div class="status">Changes save automatically on this phone.</div>
+      </div>
+
+      <div class="card card-pad">
+        <h2>Screen &amp; Display</h2>
+        <div class="row-btns" style="margin-bottom:10px">
+          <button type="button" data-theme-choice="dark" id="thDark">Dark</button>
+          <button type="button" data-theme-choice="light" id="thLight">Light</button>
+          <button type="button" data-theme-choice="auto" id="thAuto">Auto</button>
+        </div>
+        <div class="field">
+          <label>Brightness (<span id="brVal">100</span>%)</label>
+          <input id="cfgBrightness" type="range" min="50" max="100" value="100" />
+        </div>
+        <div class="status">Tip: in Chrome, tap the three dots menu, then Add to Home screen.</div>
+      </div>
+
+      <div class="card card-pad">
+        <h2>Password &amp; Lock</h2>
+        <div class="field"><label>Current password</label><input id="pinOld" type="password" inputmode="numeric" /></div>
+        <div class="field"><label>New password (min 4 characters)</label><input id="pinNew" type="password" inputmode="numeric" /></div>
+        <div class="row-btns">
+          <button type="button" class="tab active" id="savePinBtn">Change password</button>
+          <button type="button" id="lockNowBtn">Lock now</button>
+        </div>
+        <div class="status" id="pinMsg"></div>
+      </div>
+
+      <div class="card card-pad">
+        <h2>Backup &amp; Restore</h2>
+        <div class="row-btns">
+          <button type="button" id="settingsExportBtn">Download backup (.json)</button>
+          <button type="button" id="settingsImportBtn">Choose backup file</button>
+        </div>
+        <div class="status" id="backupMsg">Local storage active. Export regularly before clearing browser data.</div>
+      </div>
+    </section>
+  </main>
+
+  <div class="bottom-strip">
+    <div class="bottom-title">9 Member Profiles</div>
+    <div class="bottom-grid" id="bottomNine"></div>
+  </div>
+
+  <div class="modal" id="profileModal">
+    <div class="sheet">
+      <div class="sheet-top">
+        <strong id="pmName">Member Profile</strong>
+        <button type="button" class="mini" id="closeProfile">Close</button>
+      </div>
+      <div class="field"><label>Phone Number</label><input id="pmPhone" placeholder="Enter phone number..." /></div>
+      <div class="field"><label>Notes / Role</label><input id="pmNotes" placeholder="Enter notes..." /></div>
+      <div class="profile-box" id="pmSummary"></div>
+      <div class="profile-box" id="pmLoans"></div>
+      <button type="button" class="tab active mini" id="saveProfile">Save Profile</button>
+    </div>
+  </div>
+
+  <div class="modal" id="scanModal">
+    <div class="sheet">
+      <div class="sheet-top">
+        <strong>Scan Photo</strong>
+        <button type="button" class="mini" id="closeScan">Close</button>
+      </div>
+      <input type="file" id="photoInput" accept="image/*" capture="environment" style="width:100%" />
+      <img id="photoPreview" class="preview hidden" alt="Preview" />
+      <div class="status" id="scanStatus">X in savings = Paid, blank = Not paid. Loans update borrowed, paid, start date, and duration.</div>
+      <textarea id="scanText" rows="6" style="width:100%" placeholder="Example:&#10;Isaac Mbuthia X&#10;Machiri&#10;Ndichu loan 100000 30d"></textarea>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn-scan" id="applyScan">Auto-Update Now</button>
+        <button type="button" class="mini" id="clearScan">Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'imani_chama_v10_settings';
+    const UI_KEY = 'imani_chama_ui_v1';
+
+    const SEED_SAVINGS = [
+      ['Isaac Mbuthia', true], ['Machiri', true], ['Shobel', true], ['Kabola', true],
+      ['Waigayo', true], ['John Chege', true], ['Mama Ndurgu', true], ['Murgai', true],
+      ['James Mburu', true], ['Kiiru', true], ['Masikonde', true], ['Mwangi Tumuti', true],
+      ['Joseph Kinyanjui', true], ['Peter Mauche', true], ['Mrs Nderitu', true], ['Bob', true],
+      ['Mrs Wahome', true], ['Sammy Mali', true], ['Wachira Tumuti', true], ['Samueli Chairman', true],
+      ['Kanake', true], ['Muthua', true], ['Wanjau', true], ['Maahu', true],
+      ['Maina Kahiro', true], ['Charles Fundi', true], ['Simon Githeka', true], ['Mama Kangethe', true],
+      ['Kuria', true], ['Kanja', true], ['Paty Ndeguda', true], ['Muchai', true],
+      ['Ndichu', true], ['Pst Mbugua', true], ['KAB', true], ['David Njeru', true],
+      ['USA', true], ['Mwangi Ndung\'u', true], ['Gacheri', true]
+    ];
+
+    const BOTTOM_NINE = [
+      'Isaac Mbuthia', 'Samueli Chairman', 'Sammy Mali', 'Mama Kangethe', 'James Mburu',
+      'Masikonde', 'Pst Mbugua', 'Ndichu', 'Kuria'
+    ];
+
+    const SEED_LOANS = [
+      { id: 'l1',  member: 'Kuria',            borrowed: 80000,  paid: 0,      startDate: '2026-10-25', durationDays: 30, note: 'Check crossed 40k/20k/20k' },
+      { id: 'l2',  member: 'Ndichu',           borrowed: 100000, paid: 0,      startDate: '2026-10-27', durationDays: 30, note: 'Page 0026' },
+      { id: 'l3',  member: 'Maahu',            borrowed: 30000,  paid: 0,      startDate: '2026-10-16', durationDays: 30, note: 'Check 10k/3k/10k notes' },
+      { id: 'l4',  member: 'Mama Kangethe',    borrowed: 100000, paid: 0,      startDate: '2026-11-02', durationDays: 30, note: 'Spelled Mama Kangothe; check 25k' },
+      { id: 'l5',  member: 'Murgai',           borrowed: 100000, paid: 0,      startDate: '2026-11-04', durationDays: 30, note: 'Page 0026' },
+      { id: 'l6',  member: 'Mwangi Joseph',    borrowed: 70000,  paid: 0,      startDate: '2026-11-18', durationDays: 30, note: 'Page 0026' },
+      { id: 'l7',  member: 'Mama Ndurgu',      borrowed: 100000, paid: 0,      startDate: '2026-11-18', durationDays: 30, note: 'Page 0026' },
+      { id: 'l8',  member: 'Wanjau',           borrowed: 100000, paid: 0,      startDate: '2026-11-27', durationDays: 30, note: 'Page 0026' },
+      { id: 'l9',  member: 'Muthua',           borrowed: 100000, paid: 0,      startDate: '2026-12-02', durationDays: 30, note: 'Page 0026' },
+      { id: 'l10', member: 'Pst Mbugua',       borrowed: 100000, paid: 0,      startDate: '2026-12-02', durationDays: 30, note: 'Page 0026' },
+      { id: 'l11', member: 'Kiiru',            borrowed: 100000, paid: 0,      startDate: '2026-12-02', durationDays: 30, note: 'Page 0026' },
+      { id: 'l12', member: 'Wachira Tumuti',   borrowed: 50000,  paid: 0,      startDate: '2026-12-09', durationDays: 30, note: 'Page 0026' },
+      { id: 'l13', member: 'Gacheri',          borrowed: 100000, paid: 0,      startDate: '2026-12-10', durationDays: 30, note: 'Page 0026' },
+      { id: 'l14', member: 'Simon Githeka',    borrowed: 100000, paid: 0,      startDate: '2026-12-10', durationDays: 30, note: 'Saimon on page' },
+      { id: 'l15', member: 'Joseph Kinyanjui', borrowed: 100000, paid: 0,      startDate: '2026-12-10', durationDays: 30, note: 'Page 0026' },
+      { id: 'l16', member: 'Kuria',            borrowed: 80000,  paid: 0,      startDate: '2026-12-22', durationDays: 30, note: 'Second loan' },
+      { id: 'l17', member: 'Sammy Mali',       borrowed: 100000, paid: 100000, startDate: '2026-05-19', durationDays: 30, note: 'Cleared' },
+      { id: 'l18', member: 'Waigayo',          borrowed: 60000,  paid: 60000,  startDate: '2026-06-02', durationDays: 30, note: 'Cleared' },
+      { id: 'l19', member: 'Isaac Mbuthia',    borrowed: 100000, paid: 100000, startDate: '2026-06-02', durationDays: 30, note: 'Cleared (25k x4)' },
+      { id: 'l20', member: 'James Mburu',      borrowed: 100000, paid: 100000, startDate: '2026-06-04', durationDays: 30, note: 'Cleared' },
+      { id: 'l21', member: 'Mama Kangethe',    borrowed: 80000,  paid: 80000,  startDate: '2026-06-15', durationDays: 30, note: 'Cleared' },
+      { id: 'l22', member: 'Masikonde',        borrowed: 70000,  paid: 70000,  startDate: '2026-06-24', durationDays: 30, note: 'Cleared' },
+      { id: 'l23', member: 'Joseph Mwangi',    borrowed: 70000,  paid: 70000,  startDate: '2026-06-26', durationDays: 30, note: 'Cleared' },
+      { id: 'l24', member: 'Paty Ndeguda',     borrowed: 100000, paid: 100000, startDate: '2026-06-26', durationDays: 30, note: 'Cleared' },
+      { id: 'l25', member: 'Ngahu',            borrowed: 30000,  paid: 30000,  startDate: '2026-07-03', durationDays: 30, note: 'Cleared' },
+      { id: 'l26', member: 'Kanake',           borrowed: 100000, paid: 100000, startDate: '2026-07-02', durationDays: 30, note: 'Cleared' },
+      { id: 'l27', member: 'Wanjau',           borrowed: 100000, paid: 100000, startDate: '2026-07-02', durationDays: 30, note: 'Cleared' },
+      { id: 'l28', member: 'Wachira Tumuti',   borrowed: 100000, paid: 100000, startDate: '2026-07-17', durationDays: 30, note: 'Cleared' },
+      { id: 'l29', member: 'Kiiru',            borrowed: 80000,  paid: 80000,  startDate: '2026-08-04', durationDays: 30, note: 'Cleared' },
+      { id: 'l30', member: 'Murgai',           borrowed: 60000,  paid: 60000,  startDate: '2026-08-04', durationDays: 30, note: 'Cleared' },
+      { id: 'l31', member: 'Simon Githeka',    borrowed: 100000, paid: 100000, startDate: '2026-08-05', durationDays: 30, note: 'Cleared' },
+      { id: 'l32', member: 'Peter Mauche',     borrowed: 100000, paid: 100000, startDate: '2026-08-05', durationDays: 30, note: 'Cleared' },
+      { id: 'l33', member: 'Joseph Kinyanjui', borrowed: 100000, paid: 100000, startDate: '2026-08-05', durationDays: 30, note: 'Cleared' },
+      { id: 'l34', member: 'Pst Mbugua',       borrowed: 100000, paid: 100000, startDate: '2026-08-11', durationDays: 30, note: 'Cleared' },
+      { id: 'l35', member: 'Sammy Kiiru',      borrowed: 60000,  paid: 60000,  startDate: '2026-08-20', durationDays: 30, note: 'Cleared' },
+      { id: 'l36', member: 'Waigayo',          borrowed: 80000,  paid: 0,      startDate: '2026-08-25', durationDays: 30, note: 'Check crossed line' },
+      { id: 'l37', member: 'Lucy Wangare',     borrowed: 100000, paid: 42000,  startDate: '2026-08-26', durationDays: 30, note: '25k+17k' },
+      { id: 'l38', member: 'Machiri',          borrowed: 100000, paid: 25000,  startDate: '2026-09-04', durationDays: 30, note: '9/10 (25k)' },
+      { id: 'l39', member: 'John Chege',       borrowed: 100000, paid: 25000,  startDate: '2026-09-04', durationDays: 30, note: '9/10 (25k)' },
+      { id: 'l40', member: 'David Njeru',      borrowed: 100000, paid: 0,      startDate: '2026-09-06', durationDays: 30, note: 'No payments noted' },
+      { id: 'l41', member: 'KAB',              borrowed: 100000, paid: 50000,  startDate: '2026-09-09', durationDays: 30, note: 'Kim KAB; 2/12 (50k)' },
+      { id: 'l42', member: 'Muchai',           borrowed: 100000, paid: 50000,  startDate: '2026-09-17', durationDays: 30, note: '25k+25k' },
+      { id: 'l43', member: 'James Mburu',      borrowed: 100000, paid: 32600,  startDate: '2026-09-22', durationDays: 30, note: '10/12 (32600+fine)' },
+      { id: 'l44', member: 'Masikonde',        borrowed: 100000, paid: 35000,  startDate: '2026-09-22', durationDays: 30, note: '17500+17500' },
+      { id: 'l45', member: 'Samueli Chairman', borrowed: 100000, paid: 25000,  startDate: '2026-09-22', durationDays: 30, note: '20k+5k' },
+      { id: 'l46', member: 'Isaac Mbuthia',    borrowed: 100000, paid: 50000,  startDate: '2026-10-07', durationDays: 30, note: '25k+25k' }
+    ];
+
+    let data = {
+      name: 'Imani Chama',
+      acct: 'Equity Bank · Account 1230181043447 · Imani Self Help Group',
+      defaultSavings: 0,
+      pinHash: '',
+      savings: Object.fromEntries(SEED_SAVINGS),
+      profiles: { Shobel: { phone: '', notes: 'B/F 2000 on ledger' } },
+      loans: SEED_LOANS.map(x => ({ ...x }))
+    };
+
+    let ui = { theme: 'dark', brightness: 100 };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (saved && saved.savings && Array.isArray(saved.loans)) {
+        data = { ...data, profiles: {}, ...saved };
+      }
+      const savedUi = JSON.parse(localStorage.getItem(UI_KEY) || 'null');
+      if (savedUi) ui = { ...ui, ...savedUi };
+    } catch (_) {}
+
+    const save = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) {} };
+    const saveUi = () => { try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch (_) {} };
+    const fmt = n => Number(n || 0).toLocaleString('en-KE');
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+    function applyUi() {
+      const root = document.documentElement;
+      if (ui.theme === 'auto') root.removeAttribute('data-theme');
+      else root.setAttribute('data-theme', ui.theme);
+      const main = document.querySelector('main');
+      if (main) main.style.filter = ui.brightness < 100 ? `brightness(${ui.brightness}%)` : '';
+      ['dark', 'light', 'auto'].forEach(t => {
+        const el = document.querySelector(`[data-theme-choice="${t}"]`);
+        if (el) el.classList.toggle('on', ui.theme === t);
+      });
+      const br = document.getElementById('cfgBrightness');
+      const brVal = document.getElementById('brVal');
+      if (br) br.value = String(ui.brightness);
+      if (brVal) brVal.textContent = String(ui.brightness);
+    }
+
+    function addDays(dateStr, days) {
+      const d = new Date(dateStr || new Date().toISOString().slice(0, 10));
+      if (Number.isNaN(d.getTime())) return '-';
+      d.setDate(d.getDate() + Number(days || 30));
+      return d.toISOString().slice(0, 10);
+    }
+
+    function allMembers() {
+      const set = new Set([...Object.keys(data.savings), ...BOTTOM_NINE, ...data.loans.map(l => l.member)]);
+      return Array.from(set);
+    }
+
+    function memberLoanStats(name) {
+      const loans = data.loans.filter(l => l.member.toLowerCase() === name.toLowerCase());
+      const borrowed = loans.reduce((s, l) => s + Number(l.borrowed || 0), 0);
+      const paid = loans.reduce((s, l) => s + Number(l.paid || 0), 0);
+      const balance = loans.reduce((s, l) => s + Math.max(0, Number(l.borrowed || 0) - Number(l.paid || 0)), 0);
+      return { loans, borrowed, paid, balance };
+    }
+
+    function openProfile(name) {
+      const p = data.profiles[name] || { phone: '', notes: '' };
+      const { loans, borrowed, paid, balance } = memberLoanStats(name);
+      const isPaid = Boolean(data.savings[name]);
+      document.getElementById('pmName').dataset.member = name;
+      document.getElementById('pmName').textContent = name;
+      document.getElementById('pmPhone').value = p.phone || '';
+      document.getElementById('pmNotes').value = p.notes || '';
+      document.getElementById('pmSummary').innerHTML =
+        `<div><strong>Savings:</strong> ${isPaid ? 'Paid' : 'Not paid'}</div>` +
+        `<div><strong>Borrowed:</strong> KES ${fmt(borrowed)} | <strong>Paid:</strong> KES ${fmt(paid)} | <strong>Balance:</strong> KES ${fmt(balance)}</div>`;
+      document.getElementById('pmLoans').innerHTML = loans.length
+        ? loans.map(l => {
+            const dur = Number(l.durationDays || 30);
+            const bal = Math.max(0, Number(l.borrowed || 0) - Number(l.paid || 0));
+            return `<div>Loan: KES ${fmt(l.borrowed)} | Paid: KES ${fmt(l.paid)} | Balance: KES ${fmt(bal)} | Start: ${esc(l.startDate || '-')} | Duration: ${dur}d | Due: ${addDays(l.startDate, dur)}</div>`;
+          }).join('')
+        : '<div>No loans recorded for this member.</div>';
+      document.getElementById('profileModal').classList.add('open');
+    }
+
+    function syncSettingsInputs() {
+      document.title = data.name || 'Imani Chama';
+      document.getElementById('lockTitle').textContent = data.name || 'Imani Chama';
+      document.getElementById('topMeta').textContent =
+        `${data.name || 'Imani Chama'}${data.acct ? ' · ' + data.acct : ''} · Profit notes: 98,000 (0026), 145,000 (July), 121,000 (Sept).`;
+      document.getElementById('cfgName').value = data.name || 'Imani Chama';
+      document.getElementById('cfgAcct').value = data.acct || '';
+      document.getElementById('cfgDefaultSav').value = data.defaultSavings || '';
+    }
+
+    function render() {
+      syncSettingsInputs();
+      applyUi();
+
+      const lq = (document.getElementById('loanSearch').value || '').toLowerCase().trim();
+      const rows = data.loans.filter(l => !lq || l.member.toLowerCase().includes(lq) || (l.note || '').toLowerCase().includes(lq));
+      document.getElementById('loanRows').innerHTML = rows.map(l => {
+        const dur = Number(l.durationDays || 30);
+        const bal = Math.max(0, Number(l.borrowed || 0) - Number(l.paid || 0));
+        return `<tr>
+          <td><button type="button" class="link-name" data-prof="${esc(l.member)}">${esc(l.member)}</button></td>
+          <td>${fmt(l.borrowed)}</td>
+          <td>${fmt(l.paid)}</td>
+          <td><strong>${fmt(bal)}</strong></td>
+          <td>${esc(l.startDate || '-')}</td>
+          <td>${dur}d</td>
+          <td>${addDays(l.startDate, dur)}</td>
+          <td>${esc(l.note || '-')}</td>
+          <td>${bal > 0 ? `<button type="button" class="mini" data-pay="${esc(l.id)}">Pay</button>` : 'Cleared'}</td>
+        </tr>`;
+      }).join('');
+
+      const sq = (document.getElementById('savSearch').value || '').toLowerCase().trim();
+      const savNames = Object.keys(data.savings).filter(n => !sq || n.toLowerCase().includes(sq));
+      document.getElementById('savRows').innerHTML = savNames.map((name, i) => {
+        const isPaid = Boolean(data.savings[name]);
+        return `<tr>
+          <td>${i + 1}</td>
+          <td><button type="button" class="link-name" data-prof="${esc(name)}">${esc(name)}</button></td>
+          <td><span class="status-pill ${isPaid ? 'paid' : 'unpaid'}">${isPaid ? 'Paid' : 'Not paid'}</span></td>
+          <td><button type="button" class="mini" data-sav="${esc(name)}">${isPaid ? 'Set Not paid' : 'Set Paid'}</button></td>
+        </tr>`;
+      }).join('');
+
+      const pq = (document.getElementById('profSearch').value || '').toLowerCase().trim();
+      const members = allMembers().filter(name => {
+        const phone = (data.profiles[name]?.phone || '').toLowerCase();
+        return !pq || name.toLowerCase().includes(pq) || phone.includes(pq);
+      });
+      document.getElementById('profRows').innerHTML = members.map((name, i) => {
+        const p = data.profiles[name] || {};
+        const { borrowed, balance } = memberLoanStats(name);
+        const isPaid = Boolean(data.savings[name]);
+        return `<tr>
+          <td>${i + 1}</td>
+          <td><button type="button" class="link-name" data-prof="${esc(name)}">${esc(name)}</button></td>
+          <td>${esc(p.phone || '-')}</td>
+          <td><span class="status-pill ${isPaid ? 'paid' : 'unpaid'}">${isPaid ? 'Paid' : 'Not paid'}</span></td>
+          <td>${fmt(borrowed)}</td>
+          <td><strong>${fmt(balance)}</strong></td>
+          <td><button type="button" class="mini" data-prof="${esc(name)}">Profile</button></td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('bottomNine').innerHTML = BOTTOM_NINE.map(name =>
+        `<button type="button" class="chip-btn" data-prof="${esc(name)}">${esc(name)}</button>`
+      ).join('');
+    }
+
+    document.querySelectorAll('.tab[data-view]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const view = btn.dataset.view;
+        document.querySelectorAll('.tab[data-view]').forEach(b => b.classList.toggle('active', b === btn));
+        ['loans', 'savings', 'profiles', 'settings'].forEach(v =>
+          document.getElementById('view-' + v).classList.toggle('hidden', v !== view)
+        );
+      });
+    });
+
+    document.addEventListener('click', e => {
+      const prof = e.target.closest('[data-prof]');
+      if (prof) openProfile(prof.dataset.prof);
+      const th = e.target.closest('[data-theme-choice]');
+      if (th) { ui.theme = th.dataset.themeChoice; saveUi(); applyUi(); }
+    });
+
+    document.getElementById('cfgBrightness').addEventListener('input', e => {
+      ui.brightness = Number(e.target.value || 100);
+      saveUi(); applyUi();
+    });
+
+    ['cfgName', 'cfgAcct', 'cfgDefaultSav'].forEach(id => {
+      document.getElementById(id).addEventListener('change', () => {
+        data.name = document.getElementById('cfgName').value.trim() || 'Imani Chama';
+        data.acct = document.getElementById('cfgAcct').value.trim();
+        data.defaultSavings = Number(document.getElementById('cfgDefaultSav').value || 0);
+        save(); syncSettingsInputs();
+      });
+    });
+
+    document.getElementById('savePinBtn').addEventListener('click', () => {
+      const oldVal = document.getElementById('pinOld').value;
+      const newVal = document.getElementById('pinNew').value;
+      const msg = document.getElementById('pinMsg');
+      if (data.pinHash && btoa(oldVal) !== data.pinHash) {
+        msg.textContent = 'Current password is wrong.';
+        return;
+      }
+      if (newVal.length < 4) {
+        msg.textContent = 'New password must be at least 4 characters.';
+        return;
+      }
+      data.pinHash = btoa(newVal);
+      save();
+      document.getElementById('pinOld').value = '';
+      document.getElementById('pinNew').value = '';
+      msg.textContent = 'Password saved.';
+    });
+
+    document.getElementById('lockNowBtn').addEventListener('click', () => {
+      if (!data.pinHash) {
+        document.getElementById('pinMsg').textContent = 'Set a new password first before locking.';
+        return;
+      }
+      try { sessionStorage.removeItem('imani_unlocked'); } catch (_) {}
+      document.getElementById('lock').classList.add('open');
+    });
+
+    function tryUnlock() {
+      const inp = document.getElementById('pinInput');
+      if (!data.pinHash || btoa(inp.value) === data.pinHash) {
+        document.getElementById('lock').classList.remove('open');
+        document.getElementById('pinErr').textContent = '';
+        inp.value = '';
+        try { sessionStorage.setItem('imani_unlocked', '1'); } catch (_) {}
+      } else {
+        document.getElementById('pinErr').textContent = 'Wrong password.';
+        inp.value = '';
+      }
+    }
+    document.getElementById('unlockBtn').addEventListener('click', tryUnlock);
+    document.getElementById('pinInput').addEventListener('keydown', e => { if (e.key === 'Enter') tryUnlock(); });
+
+    document.getElementById('closeProfile').addEventListener('click', () => document.getElementById('profileModal').classList.remove('open'));
+    document.getElementById('saveProfile').addEventListener('click', () => {
+      const name = document.getElementById('pmName').dataset.member;
+      if (!name) return;
+      data.profiles[name] = {
+        phone: document.getElementById('pmPhone').value.trim(),
+        notes: document.getElementById('pmNotes').value.trim()
+      };
+      save();
+      document.getElementById('profileModal').classList.remove('open');
+      render();
+    });
+
+    ['loanSearch', 'savSearch', 'profSearch'].forEach(id =>
+      document.getElementById(id).addEventListener('input', render)
+    );
+
+    document.getElementById('savRows').addEventListener('click', e => {
+      const btn = e.target.closest('[data-sav]');
+      if (!btn) return;
+      data.savings[btn.dataset.sav] = !data.savings[btn.dataset.sav];
+      save(); render();
+    });
+
+    document.getElementById('loanRows').addEventListener('click', e => {
+      const btn = e.target.closest('[data-pay]');
+      if (!btn) return;
+      const loan = data.loans.find(l => l.id === btn.dataset.pay);
+      if (!loan) return;
+      const bal = Math.max(0, loan.borrowed - loan.paid);
+      const amt = Number(prompt(`Balance: ${fmt(bal)}. Payment amount:`, String(bal)) || 0);
+      if (amt > 0) {
+        loan.paid = Math.min(loan.borrowed, loan.paid + amt);
+        save(); render();
+      }
+    });
+
+    document.getElementById('addMemberBtn').addEventListener('click', () => {
+      const name = (prompt('Member name:') || '').trim();
+      if (!name) return;
+      const phone = (prompt('Phone number (optional):', '') || '').trim();
+      if (!(name in data.savings)) data.savings[name] = false;
+      data.profiles[name] = { phone, notes: '' };
+      save(); render();
+    });
+
+    document.getElementById('addLoanBtn').addEventListener('click', () => {
+      const member = (prompt('Member name:') || '').trim();
+      if (!member) return;
+      const borrowed = Number(prompt('Borrowed amount (KES):') || 0);
+      if (borrowed <= 0) return;
+      const paid = Number(prompt('Paid so far (KES):', '0') || 0);
+      const startDate = (prompt('Start date (YYYY-MM-DD):', new Date().toISOString().slice(0, 10)) || '').trim();
+      const durationDays = Number(prompt('Duration in days:', '30') || 30);
+      data.loans.unshift({ id: 'l_' + Date.now(), member, borrowed, paid, startDate, durationDays, note: '' });
+      save(); render();
+    });
+
+    const scanModal = document.getElementById('scanModal');
+    document.getElementById('openScan').addEventListener('click', () => scanModal.classList.add('open'));
+    document.getElementById('closeScan').addEventListener('click', () => scanModal.classList.remove('open'));
+    document.getElementById('clearScan').addEventListener('click', () => {
+      document.getElementById('scanText').value = '';
+      document.getElementById('photoPreview').classList.add('hidden');
+      document.getElementById('scanStatus').textContent = 'Cleared.';
+    });
+
+    document.getElementById('photoInput').addEventListener('change', async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const prev = document.getElementById('photoPreview');
+      prev.src = URL.createObjectURL(file);
+      prev.classList.remove('hidden');
+      const status = document.getElementById('scanStatus');
+      if (!window.Tesseract) {
+        status.textContent = 'OCR failed to load — check internet or paste lines.';
+        return;
+      }
+      status.textContent = 'Scanning photo...';
+      try {
+        const res = await Tesseract.recognize(file, 'eng');
+        document.getElementById('scanText').value = res.data.text || '';
+        status.textContent = 'Scan finished. Tap Auto-Update Now.';
+      } catch (_) {
+        status.textContent = 'Could not read photo — paste lines.';
+      }
+    });
+
+    document.getElementById('applyScan').addEventListener('click', () => {
+      const lines = (document.getElementById('scanText').value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const today = new Date().toISOString().slice(0, 10);
+      let savUpdated = 0, loansAdded = 0;
+
+      for (const line of lines) {
+        const lower = line.toLowerCase();
+        const durMatch = line.match(/(\d+)\s*d\b/i);
+        const durationDays = durMatch ? Number(durMatch[1]) : 30;
+        const numMatch = line.replace(/(\d+)\s*d\b/i, '').match(/(\d[\d,\s]*)(?:k)?/i);
+        const amt = numMatch ? Number(numMatch[1].replace(/[,\s]/g, '')) * (/k\b/i.test(line) ? 1000 : 1) : 0;
+        const namePart = line.replace(/(\d+)\s*d\b/i, '').replace(/[xX\d,kK\/-]+/g, ' ').replace(/\b(loan|borrow|bal|balance|cleared)\b/gi, '').trim();
+        if (!namePart) continue;
+
+        const match = allMembers().find(n =>
+          n.toLowerCase().includes(namePart.toLowerCase()) || namePart.toLowerCase().includes(n.toLowerCase())
+        );
+
+        if (/loan|borrow|bal/i.test(lower) || amt >= 10000) {
+          data.loans.unshift({
+            id: 'l_scan_' + Date.now() + '_' + loansAdded,
+            member: match || namePart,
+            borrowed: amt,
+            paid: /cleared/i.test(lower) ? amt : 0,
+            startDate: today,
+            durationDays,
+            note: 'Added via scan'
+          });
+          loansAdded++;
+        } else {
+          const target = match || namePart;
+          data.savings[target] = /[xX]/.test(line);
+          savUpdated++;
+        }
+      }
+
+      save(); render();
+      document.getElementById('scanStatus').textContent = `Updated ${savUpdated} savings and added ${loansAdded} loan(s).`;
+    });
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `imani-chama-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      document.getElementById('backupMsg').textContent = 'Backup downloaded.';
+    }
+
+    document.getElementById('exportBtn').addEventListener('click', exportBackup);
+    document.getElementById('settingsExportBtn').addEventListener('click', exportBackup);
+    document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
+    document.getElementById('settingsImportBtn').addEventListener('click', () => document.getElementById('importFile').click());
+
+    document.getElementById('importFile').addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (parsed && parsed.savings && Array.isArray(parsed.loans)) {
+            data = { ...data, profiles: {}, ...parsed };
+            save(); render();
+            document.getElementById('backupMsg').textContent = 'Backup restored.';
+          }
+        } catch (_) {
+          document.getElementById('backupMsg').textContent = 'Invalid JSON backup file.';
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    render();
+    if (data.pinHash) {
+      let unlocked = false;
+      try { unlocked = sessionStorage.getItem('imani_unlocked') === '1'; } catch (_) {}
+      if (!unlocked) document.getElementById('lock').classList.add('open');
+    }
+  </script>
+</body>
+</html>
