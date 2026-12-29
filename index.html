@@ -14,7 +14,12 @@
       --accent: #38bdf8;
       --ok: #22c55e;
       --warn: #f59e0b;
+      --bad: #ef4444;
       --border: #334155;
+      --sheet-bg: #f8fafc;
+      --sheet-ink: #0f172a;
+      --sheet-line: #60a5fa;
+      --sheet-div: #1d4ed8;
     }
     * { box-sizing: border-box; }
     body {
@@ -136,6 +141,72 @@
     .badge.verify { background: rgba(245, 158, 11, 0.18); color: var(--warn); }
     .badge.cleared { background: rgba(34, 197, 94, 0.18); color: var(--ok); }
     .notes-list { margin: 0; padding-left: 18px; color: var(--muted); font-size: 0.86rem; line-height: 1.5; }
+
+    /* Savings book styled like the ruled ledger sheet */
+    .savings-sheet {
+      background: var(--sheet-bg);
+      color: var(--sheet-ink);
+      border: 2px solid var(--sheet-div);
+      border-radius: 8px;
+      padding: 10px;
+      overflow-x: auto;
+    }
+    .savings-header-note {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--sheet-div);
+      margin-bottom: 8px;
+    }
+    .savings-grid {
+      width: 100%;
+      min-width: 560px;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 0.82rem;
+    }
+    .savings-grid th,
+    .savings-grid td {
+      border: 1px solid var(--sheet-line);
+      text-align: center;
+      padding: 7px 2px;
+      color: var(--sheet-ink);
+      vertical-align: middle;
+    }
+    .savings-grid th {
+      background: #eff6ff;
+      color: var(--sheet-div);
+      font-size: 0.72rem;
+      letter-spacing: 0.03em;
+    }
+    .savings-grid th.row-col,
+    .savings-grid td.row-col {
+      width: 44px;
+      background: #dbeafe;
+      color: var(--sheet-div);
+      font-weight: 700;
+      border-right: 2px solid var(--sheet-div);
+    }
+    .savings-grid th.sep-col,
+    .savings-grid td.sep-col {
+      border-right: 2px solid var(--sheet-div);
+    }
+    .mark-btn {
+      width: 100%;
+      min-height: 24px;
+      border: 0;
+      background: transparent;
+      font-weight: 800;
+      font-size: 0.92rem;
+      cursor: pointer;
+      padding: 0;
+    }
+    .mark-btn.tick { color: #15803d; }
+    .mark-btn.cross { color: #b91c1c; }
+    .mark-btn.empty { color: transparent; }
   </style>
 </head>
 <body>
@@ -145,19 +216,56 @@
   </header>
 
   <section class="kpis">
-    <div class="kpi"><div class="label">Total Savings</div><div id="kpi-savings" class="val">0</div></div>
+    <div class="kpi"><div class="label">Members</div><div id="kpi-members" class="val">39</div></div>
     <div class="kpi"><div class="label">Tracked Loans (Filtered)</div><div id="kpi-loans" class="val">0</div></div>
-    <div class="kpi"><div class="label">Loan Entries</div><div id="kpi-count" class="val">0</div></div>
-    <div class="kpi"><div class="label">Directory Members</div><div id="kpi-members" class="val">0</div></div>
+    <div class="kpi"><div class="label">Loan / Debt Entries</div><div id="kpi-count" class="val">0</div></div>
+    <div class="kpi"><div class="label">Savings Ticks / Crosses</div><div id="kpi-savings-marks" class="val">0 / 0</div></div>
   </section>
 
   <div class="tabs">
-    <button id="tab-loans" class="active" onclick="switchTab('loans')">Loan Book</button>
-    <button id="tab-savings" onclick="switchTab('savings')">Savings Book</button>
+    <button id="tab-savings" class="active" onclick="switchTab('savings')">Savings Book</button>
+    <button id="tab-loans" onclick="switchTab('loans')">Loan Book</button>
     <button id="tab-members" onclick="switchTab('members')">Members &amp; Notes</button>
   </div>
 
-  <section id="panel-loans" class="panel active">
+  <section id="panel-savings" class="panel active">
+    <div class="toolbar">
+      <span class="meta">Tap any cell to cycle <strong>✓</strong>, <strong>✕</strong>, or blank. No names or amounts shown here.</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="ghost" type="button" onclick="exportJson()">Export JSON</button>
+        <button class="ghost" type="button" onclick="resetSeed()">Reset to Ledger Seed</button>
+      </div>
+    </div>
+
+    <div class="savings-sheet">
+      <div class="savings-header-note">
+        <span>SHEET 62750 · ROWS 1–39</span>
+        <span>DEC COL</span>
+      </div>
+      <table class="savings-grid">
+        <thead>
+          <tr>
+            <th class="row-col">#</th>
+            <th>JAN</th>
+            <th>FEB</th>
+            <th>MAR</th>
+            <th>APR</th>
+            <th>MAY</th>
+            <th>JUN</th>
+            <th>JUL</th>
+            <th>AUG</th>
+            <th>SEP</th>
+            <th>OCT</th>
+            <th class="sep-col">NOV</th>
+            <th>DEC</th>
+          </tr>
+        </thead>
+        <tbody id="savings-grid-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="panel-loans" class="panel">
     <form onsubmit="addLoan(event)">
       <input id="l-member" placeholder="Member name (e.g. Lucy Wangare)" required />
       <input id="l-amount" type="number" step="1" placeholder="Amount (KES)" required />
@@ -168,7 +276,7 @@
         <option value="Verify">Verify</option>
         <option value="Cleared">Cleared</option>
       </select>
-      <button class="primary" type="submit">Add Loan Entry</button>
+      <button class="primary" type="submit">Add Loan / Debt</button>
     </form>
 
     <div class="toolbar">
@@ -204,27 +312,13 @@
     </div>
   </section>
 
-  <section id="panel-savings" class="panel">
-    <form onsubmit="addSavings(event)">
-      <input id="s-member" placeholder="Member name (e.g. Lucy Wangare)" required />
-      <input id="s-amount" type="number" step="1" placeholder="Amount (KES)" required />
-      <input id="s-note" placeholder="Month / Note (e.g. Dec B/F 2000)" />
-      <button class="primary" type="submit">Add Savings Entry</button>
-    </form>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Member</th><th>Amount</th><th>Note</th><th>Action</th></tr></thead>
-        <tbody id="s-rows"></tbody>
-      </table>
-    </div>
-  </section>
-
   <section id="panel-members" class="panel">
     <div class="toolbar">
       <input id="m-search" placeholder="Filter member directory..." oninput="renderMembers()" />
       <span class="meta">Canonical naming: Lucy Wangare (Nderitu / Mrs. Nderitu)</span>
     </div>
     <ul class="notes-list" style="margin-bottom:12px;">
+      <li>39 main ledger members (rows 1–39); Shobel B/F 2,000 is recorded as a Debt / Verify item in Loan Book, not savings.</li>
       <li>Attendance/contribution header tally noted: 62,750; reconciliation tallies: 16×2000 (32,000), 10×2000, 18×3000.</li>
       <li>Profit lines recorded across sheets: 221,000 (71k + 83k + 67k), 48,000 (11/7/25), 102,000 (21/9/25 &amp; 29/3/26), 165,000 (17/11/26).</li>
       <li>Faint/blank/duplicate sheets flagged for manual check: 12 Mwangi USA, 14 Waigayo, 16 Mrs. Warome, 36 Joseph Kinyanjui, 37 Sammy Mali, 40 Kangethe/Kiricho.</li>
@@ -238,7 +332,11 @@
   </section>
 
   <script>
-    const KEY = 'imani_chama_v2_complete_v1';
+    const KEY = 'imani_chama_v2_sheet_v2';
+    const MEMBER_COUNT = 39;
+
+    // 0 = blank, 1 = tick (✓), 2 = cross (✕)
+    const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 
     const MEMBERS = [
       [1, 'Kiiru', '001'], [2, 'Masikonde', '002'], [3, 'Kangethe', '003'], [4, 'Ndichu', '004'],
@@ -250,16 +348,28 @@
       [25, 'Samuel Mwangi', '25'], [26, 'Kariuki', '26'], [27, 'Kuria', '27'], [28, 'Wanjau', '28'],
       [29, 'Simon Githuka', '29'], [30, 'Mama Kangethe', '30'], [31, 'Kabala', '31'], [32, "Mwangi Ndurung'a", '32'],
       [33, 'Murgai', '33'], [34, 'Wachira Tumuti', '34'], [35, 'Peter Mauche', '35'], [36, 'Joseph Kinyanjui', '36'],
-      [37, 'Sammy Mali', '37'], [38, 'Patric Ndegwa', '38'], [39, 'Muchai', '39'], [40, 'Kangethe / Kiricho', '40'],
-      [41, 'Samuel Kihungi Waita', '41'], [42, 'Chairman Mwangi', '0025/0026'], [43, 'Ndumia', '0025'],
-      [44, 'Mwangi Joseph', '0026'], [45, 'Gacheri', '0026'], [46, 'Simon', '0026']
+      [37, 'Sammy Mali', '37'], [38, 'Patric Ndegwa', '38'], [39, 'Muchai', '39']
     ];
 
+    function defaultSavingsGrid() {
+      // Rows 1..39; Feb-Nov marked with crosses (2) matching the attendance sheets, Dec with ticks (1) where marked
+      return Array.from({ length: MEMBER_COUNT }, (_, i) => {
+        const row = i + 1;
+        const decMark = [1, 3, 4, 6, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 33, 34].includes(row) ? 1 : 0;
+        return [
+          0, // JAN
+          2, 2, 2, 2, 2, 2, 2, 2, 2, 2, // FEB-NOV
+          decMark // DEC
+        ];
+      });
+    }
+
     const seedData = {
-      savings: [
-        { member: 'Shobel', amount: 2000, note: 'Row 3 B/F 2000' }
-      ],
+      savingsGrid: defaultSavingsGrid(),
       loans: [
+        // Shobel B/F 2,000 recorded explicitly as a debt (not savings)
+        { member: 'Shobel (Debt / B/F)', amount: 2000, due: '', status: 'Verify', source: 'Row 3 · B/F 2000 debt' },
+
         // Batch 1 (0001 / 0002 / 04 / 22 / 23 / 24)
         { member: 'Group A Kiiru', amount: 80000, due: '2024-12-20', status: 'Cleared', source: '0001 · 20/11/24' },
         { member: 'Group A Kiiru', amount: 50000, due: '2025-03-05', status: 'Cleared', source: '0001 · 20/11/25' },
@@ -348,7 +458,14 @@
       ]
     };
 
-    let state = JSON.parse(localStorage.getItem(KEY) || 'null') || structuredClone(seedData);
+    function cloneSeed() {
+      return JSON.parse(JSON.stringify(seedData));
+    }
+
+    let state = JSON.parse(localStorage.getItem(KEY) || 'null') || cloneSeed();
+    if (!Array.isArray(state.savingsGrid) || state.savingsGrid.length !== MEMBER_COUNT) {
+      state.savingsGrid = defaultSavingsGrid();
+    }
 
     function save() {
       localStorage.setItem(KEY, JSON.stringify(state));
@@ -356,7 +473,7 @@
     }
 
     function resetSeed() {
-      state = structuredClone(seedData);
+      state = cloneSeed();
       save();
     }
 
@@ -366,6 +483,12 @@
       document.getElementById('tab-' + name).classList.add('active');
       document.getElementById('panel-' + name).classList.add('active');
       if (name === 'members') renderMembers();
+    }
+
+    function cycleMark(rowIdx, colIdx) {
+      const cur = state.savingsGrid[rowIdx][colIdx] || 0;
+      state.savingsGrid[rowIdx][colIdx] = (cur + 1) % 3;
+      save();
     }
 
     function addLoan(e) {
@@ -381,17 +504,6 @@
       save();
     }
 
-    function addSavings(e) {
-      e.preventDefault();
-      const member = document.getElementById('s-member').value.trim();
-      const amount = Number(document.getElementById('s-amount').value);
-      const note = document.getElementById('s-note').value.trim();
-      if (!member || Number.isNaN(amount)) return;
-      state.savings.unshift({ member, amount, note });
-      e.target.reset();
-      save();
-    }
-
     function toggleStatus(idx) {
       const order = ['Active', 'Verify', 'Cleared'];
       const cur = state.loans[idx].status || 'Active';
@@ -401,11 +513,6 @@
 
     function deleteLoan(idx) {
       state.loans.splice(idx, 1);
-      save();
-    }
-
-    function deleteSavings(idx) {
-      state.savings.splice(idx, 1);
       save();
     }
 
@@ -423,6 +530,24 @@
       return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
+    function renderSavingsGrid() {
+      let ticks = 0;
+      let crosses = 0;
+      const html = state.savingsGrid.map((cols, rIdx) => {
+        const cells = cols.map((val, cIdx) => {
+          if (val === 1) ticks++;
+          if (val === 2) crosses++;
+          const label = val === 1 ? '✓' : val === 2 ? '✕' : '·';
+          const cls = val === 1 ? 'tick' : val === 2 ? 'cross' : 'empty';
+          const sep = cIdx === 10 ? ' sep-col' : '';
+          return `<td class="${sep}"><button type="button" class="mark-btn ${cls}" title="Row ${rIdx + 1} · ${MONTHS[cIdx]}" onclick="cycleMark(${rIdx},${cIdx})">${label}</button></td>`;
+        }).join('');
+        return `<tr><td class="row-col">${rIdx + 1}</td>${cells}</tr>`;
+      }).join('');
+      document.getElementById('savings-grid-rows').innerHTML = html;
+      document.getElementById('kpi-savings-marks').textContent = `${ticks} / ${crosses}`;
+    }
+
     function render() {
       const q = (document.getElementById('l-search')?.value || '').toLowerCase();
       const filter = document.getElementById('l-filter')?.value || 'ALL';
@@ -435,13 +560,11 @@
           return matchesStatus && matchesQ;
         });
 
-      const sSum = state.savings.reduce((a, b) => a + Number(b.amount || 0), 0);
       const lSum = filtered.reduce((a, { r }) => a + Number(r.amount || 0), 0);
 
-      document.getElementById('kpi-savings').textContent = sSum.toLocaleString();
+      document.getElementById('kpi-members').textContent = String(MEMBER_COUNT);
       document.getElementById('kpi-loans').textContent = lSum.toLocaleString();
       document.getElementById('kpi-count').textContent = String(filtered.length);
-      document.getElementById('kpi-members').textContent = String(MEMBERS.length);
 
       document.getElementById('l-rows').innerHTML = filtered.map(({ r, idx }) => {
         const st = r.status || 'Active';
@@ -459,12 +582,7 @@
         </tr>`;
       }).join('');
 
-      document.getElementById('s-rows').innerHTML = state.savings.map((r, idx) => `<tr>
-        <td><strong>${esc(r.member)}</strong></td>
-        <td>${Number(r.amount || 0).toLocaleString()}</td>
-        <td class="meta">${esc(r.note || '-')}</td>
-        <td><button class="ghost" onclick="deleteSavings(${idx})">Del</button></td>
-      </tr>`).join('');
+      renderSavingsGrid();
     }
 
     function renderMembers() {
@@ -496,7 +614,12 @@
       --accent: #38bdf8;
       --ok: #22c55e;
       --warn: #f59e0b;
+      --bad: #ef4444;
       --border: #334155;
+      --sheet-bg: #f8fafc;
+      --sheet-ink: #0f172a;
+      --sheet-line: #60a5fa;
+      --sheet-div: #1d4ed8;
     }
     * { box-sizing: border-box; }
     body {
@@ -618,6 +741,72 @@
     .badge.verify { background: rgba(245, 158, 11, 0.18); color: var(--warn); }
     .badge.cleared { background: rgba(34, 197, 94, 0.18); color: var(--ok); }
     .notes-list { margin: 0; padding-left: 18px; color: var(--muted); font-size: 0.86rem; line-height: 1.5; }
+
+    /* Savings book styled like the ruled ledger sheet */
+    .savings-sheet {
+      background: var(--sheet-bg);
+      color: var(--sheet-ink);
+      border: 2px solid var(--sheet-div);
+      border-radius: 8px;
+      padding: 10px;
+      overflow-x: auto;
+    }
+    .savings-header-note {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--sheet-div);
+      margin-bottom: 8px;
+    }
+    .savings-grid {
+      width: 100%;
+      min-width: 560px;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 0.82rem;
+    }
+    .savings-grid th,
+    .savings-grid td {
+      border: 1px solid var(--sheet-line);
+      text-align: center;
+      padding: 7px 2px;
+      color: var(--sheet-ink);
+      vertical-align: middle;
+    }
+    .savings-grid th {
+      background: #eff6ff;
+      color: var(--sheet-div);
+      font-size: 0.72rem;
+      letter-spacing: 0.03em;
+    }
+    .savings-grid th.row-col,
+    .savings-grid td.row-col {
+      width: 44px;
+      background: #dbeafe;
+      color: var(--sheet-div);
+      font-weight: 700;
+      border-right: 2px solid var(--sheet-div);
+    }
+    .savings-grid th.sep-col,
+    .savings-grid td.sep-col {
+      border-right: 2px solid var(--sheet-div);
+    }
+    .mark-btn {
+      width: 100%;
+      min-height: 24px;
+      border: 0;
+      background: transparent;
+      font-weight: 800;
+      font-size: 0.92rem;
+      cursor: pointer;
+      padding: 0;
+    }
+    .mark-btn.tick { color: #15803d; }
+    .mark-btn.cross { color: #b91c1c; }
+    .mark-btn.empty { color: transparent; }
   </style>
 </head>
 <body>
@@ -627,19 +816,56 @@
   </header>
 
   <section class="kpis">
-    <div class="kpi"><div class="label">Total Savings</div><div id="kpi-savings" class="val">0</div></div>
+    <div class="kpi"><div class="label">Members</div><div id="kpi-members" class="val">39</div></div>
     <div class="kpi"><div class="label">Tracked Loans (Filtered)</div><div id="kpi-loans" class="val">0</div></div>
-    <div class="kpi"><div class="label">Loan Entries</div><div id="kpi-count" class="val">0</div></div>
-    <div class="kpi"><div class="label">Directory Members</div><div id="kpi-members" class="val">0</div></div>
+    <div class="kpi"><div class="label">Loan / Debt Entries</div><div id="kpi-count" class="val">0</div></div>
+    <div class="kpi"><div class="label">Savings Ticks / Crosses</div><div id="kpi-savings-marks" class="val">0 / 0</div></div>
   </section>
 
   <div class="tabs">
-    <button id="tab-loans" class="active" onclick="switchTab('loans')">Loan Book</button>
-    <button id="tab-savings" onclick="switchTab('savings')">Savings Book</button>
+    <button id="tab-savings" class="active" onclick="switchTab('savings')">Savings Book</button>
+    <button id="tab-loans" onclick="switchTab('loans')">Loan Book</button>
     <button id="tab-members" onclick="switchTab('members')">Members &amp; Notes</button>
   </div>
 
-  <section id="panel-loans" class="panel active">
+  <section id="panel-savings" class="panel active">
+    <div class="toolbar">
+      <span class="meta">Tap any cell to cycle <strong>✓</strong>, <strong>✕</strong>, or blank. No names or amounts shown here.</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="ghost" type="button" onclick="exportJson()">Export JSON</button>
+        <button class="ghost" type="button" onclick="resetSeed()">Reset to Ledger Seed</button>
+      </div>
+    </div>
+
+    <div class="savings-sheet">
+      <div class="savings-header-note">
+        <span>SHEET 62750 · ROWS 1–39</span>
+        <span>DEC COL</span>
+      </div>
+      <table class="savings-grid">
+        <thead>
+          <tr>
+            <th class="row-col">#</th>
+            <th>JAN</th>
+            <th>FEB</th>
+            <th>MAR</th>
+            <th>APR</th>
+            <th>MAY</th>
+            <th>JUN</th>
+            <th>JUL</th>
+            <th>AUG</th>
+            <th>SEP</th>
+            <th>OCT</th>
+            <th class="sep-col">NOV</th>
+            <th>DEC</th>
+          </tr>
+        </thead>
+        <tbody id="savings-grid-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="panel-loans" class="panel">
     <form onsubmit="addLoan(event)">
       <input id="l-member" placeholder="Member name (e.g. Lucy Wangare)" required />
       <input id="l-amount" type="number" step="1" placeholder="Amount (KES)" required />
@@ -650,7 +876,7 @@
         <option value="Verify">Verify</option>
         <option value="Cleared">Cleared</option>
       </select>
-      <button class="primary" type="submit">Add Loan Entry</button>
+      <button class="primary" type="submit">Add Loan / Debt</button>
     </form>
 
     <div class="toolbar">
@@ -686,27 +912,13 @@
     </div>
   </section>
 
-  <section id="panel-savings" class="panel">
-    <form onsubmit="addSavings(event)">
-      <input id="s-member" placeholder="Member name (e.g. Lucy Wangare)" required />
-      <input id="s-amount" type="number" step="1" placeholder="Amount (KES)" required />
-      <input id="s-note" placeholder="Month / Note (e.g. Dec B/F 2000)" />
-      <button class="primary" type="submit">Add Savings Entry</button>
-    </form>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Member</th><th>Amount</th><th>Note</th><th>Action</th></tr></thead>
-        <tbody id="s-rows"></tbody>
-      </table>
-    </div>
-  </section>
-
   <section id="panel-members" class="panel">
     <div class="toolbar">
       <input id="m-search" placeholder="Filter member directory..." oninput="renderMembers()" />
       <span class="meta">Canonical naming: Lucy Wangare (Nderitu / Mrs. Nderitu)</span>
     </div>
     <ul class="notes-list" style="margin-bottom:12px;">
+      <li>39 main ledger members (rows 1–39); Shobel B/F 2,000 is recorded as a Debt / Verify item in Loan Book, not savings.</li>
       <li>Attendance/contribution header tally noted: 62,750; reconciliation tallies: 16×2000 (32,000), 10×2000, 18×3000.</li>
       <li>Profit lines recorded across sheets: 221,000 (71k + 83k + 67k), 48,000 (11/7/25), 102,000 (21/9/25 &amp; 29/3/26), 165,000 (17/11/26).</li>
       <li>Faint/blank/duplicate sheets flagged for manual check: 12 Mwangi USA, 14 Waigayo, 16 Mrs. Warome, 36 Joseph Kinyanjui, 37 Sammy Mali, 40 Kangethe/Kiricho.</li>
@@ -720,7 +932,11 @@
   </section>
 
   <script>
-    const KEY = 'imani_chama_v2_complete_v1';
+    const KEY = 'imani_chama_v2_sheet_v2';
+    const MEMBER_COUNT = 39;
+
+    // 0 = blank, 1 = tick (✓), 2 = cross (✕)
+    const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 
     const MEMBERS = [
       [1, 'Kiiru', '001'], [2, 'Masikonde', '002'], [3, 'Kangethe', '003'], [4, 'Ndichu', '004'],
@@ -732,16 +948,28 @@
       [25, 'Samuel Mwangi', '25'], [26, 'Kariuki', '26'], [27, 'Kuria', '27'], [28, 'Wanjau', '28'],
       [29, 'Simon Githuka', '29'], [30, 'Mama Kangethe', '30'], [31, 'Kabala', '31'], [32, "Mwangi Ndurung'a", '32'],
       [33, 'Murgai', '33'], [34, 'Wachira Tumuti', '34'], [35, 'Peter Mauche', '35'], [36, 'Joseph Kinyanjui', '36'],
-      [37, 'Sammy Mali', '37'], [38, 'Patric Ndegwa', '38'], [39, 'Muchai', '39'], [40, 'Kangethe / Kiricho', '40'],
-      [41, 'Samuel Kihungi Waita', '41'], [42, 'Chairman Mwangi', '0025/0026'], [43, 'Ndumia', '0025'],
-      [44, 'Mwangi Joseph', '0026'], [45, 'Gacheri', '0026'], [46, 'Simon', '0026']
+      [37, 'Sammy Mali', '37'], [38, 'Patric Ndegwa', '38'], [39, 'Muchai', '39']
     ];
 
+    function defaultSavingsGrid() {
+      // Rows 1..39; Feb-Nov marked with crosses (2) matching the attendance sheets, Dec with ticks (1) where marked
+      return Array.from({ length: MEMBER_COUNT }, (_, i) => {
+        const row = i + 1;
+        const decMark = [1, 3, 4, 6, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 33, 34].includes(row) ? 1 : 0;
+        return [
+          0, // JAN
+          2, 2, 2, 2, 2, 2, 2, 2, 2, 2, // FEB-NOV
+          decMark // DEC
+        ];
+      });
+    }
+
     const seedData = {
-      savings: [
-        { member: 'Shobel', amount: 2000, note: 'Row 3 B/F 2000' }
-      ],
+      savingsGrid: defaultSavingsGrid(),
       loans: [
+        // Shobel B/F 2,000 recorded explicitly as a debt (not savings)
+        { member: 'Shobel (Debt / B/F)', amount: 2000, due: '', status: 'Verify', source: 'Row 3 · B/F 2000 debt' },
+
         // Batch 1 (0001 / 0002 / 04 / 22 / 23 / 24)
         { member: 'Group A Kiiru', amount: 80000, due: '2024-12-20', status: 'Cleared', source: '0001 · 20/11/24' },
         { member: 'Group A Kiiru', amount: 50000, due: '2025-03-05', status: 'Cleared', source: '0001 · 20/11/25' },
@@ -830,7 +1058,14 @@
       ]
     };
 
-    let state = JSON.parse(localStorage.getItem(KEY) || 'null') || structuredClone(seedData);
+    function cloneSeed() {
+      return JSON.parse(JSON.stringify(seedData));
+    }
+
+    let state = JSON.parse(localStorage.getItem(KEY) || 'null') || cloneSeed();
+    if (!Array.isArray(state.savingsGrid) || state.savingsGrid.length !== MEMBER_COUNT) {
+      state.savingsGrid = defaultSavingsGrid();
+    }
 
     function save() {
       localStorage.setItem(KEY, JSON.stringify(state));
@@ -838,7 +1073,7 @@
     }
 
     function resetSeed() {
-      state = structuredClone(seedData);
+      state = cloneSeed();
       save();
     }
 
@@ -848,6 +1083,12 @@
       document.getElementById('tab-' + name).classList.add('active');
       document.getElementById('panel-' + name).classList.add('active');
       if (name === 'members') renderMembers();
+    }
+
+    function cycleMark(rowIdx, colIdx) {
+      const cur = state.savingsGrid[rowIdx][colIdx] || 0;
+      state.savingsGrid[rowIdx][colIdx] = (cur + 1) % 3;
+      save();
     }
 
     function addLoan(e) {
@@ -863,17 +1104,6 @@
       save();
     }
 
-    function addSavings(e) {
-      e.preventDefault();
-      const member = document.getElementById('s-member').value.trim();
-      const amount = Number(document.getElementById('s-amount').value);
-      const note = document.getElementById('s-note').value.trim();
-      if (!member || Number.isNaN(amount)) return;
-      state.savings.unshift({ member, amount, note });
-      e.target.reset();
-      save();
-    }
-
     function toggleStatus(idx) {
       const order = ['Active', 'Verify', 'Cleared'];
       const cur = state.loans[idx].status || 'Active';
@@ -883,11 +1113,6 @@
 
     function deleteLoan(idx) {
       state.loans.splice(idx, 1);
-      save();
-    }
-
-    function deleteSavings(idx) {
-      state.savings.splice(idx, 1);
       save();
     }
 
@@ -905,6 +1130,24 @@
       return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
+    function renderSavingsGrid() {
+      let ticks = 0;
+      let crosses = 0;
+      const html = state.savingsGrid.map((cols, rIdx) => {
+        const cells = cols.map((val, cIdx) => {
+          if (val === 1) ticks++;
+          if (val === 2) crosses++;
+          const label = val === 1 ? '✓' : val === 2 ? '✕' : '·';
+          const cls = val === 1 ? 'tick' : val === 2 ? 'cross' : 'empty';
+          const sep = cIdx === 10 ? ' sep-col' : '';
+          return `<td class="${sep}"><button type="button" class="mark-btn ${cls}" title="Row ${rIdx + 1} · ${MONTHS[cIdx]}" onclick="cycleMark(${rIdx},${cIdx})">${label}</button></td>`;
+        }).join('');
+        return `<tr><td class="row-col">${rIdx + 1}</td>${cells}</tr>`;
+      }).join('');
+      document.getElementById('savings-grid-rows').innerHTML = html;
+      document.getElementById('kpi-savings-marks').textContent = `${ticks} / ${crosses}`;
+    }
+
     function render() {
       const q = (document.getElementById('l-search')?.value || '').toLowerCase();
       const filter = document.getElementById('l-filter')?.value || 'ALL';
@@ -917,13 +1160,11 @@
           return matchesStatus && matchesQ;
         });
 
-      const sSum = state.savings.reduce((a, b) => a + Number(b.amount || 0), 0);
       const lSum = filtered.reduce((a, { r }) => a + Number(r.amount || 0), 0);
 
-      document.getElementById('kpi-savings').textContent = sSum.toLocaleString();
+      document.getElementById('kpi-members').textContent = String(MEMBER_COUNT);
       document.getElementById('kpi-loans').textContent = lSum.toLocaleString();
       document.getElementById('kpi-count').textContent = String(filtered.length);
-      document.getElementById('kpi-members').textContent = String(MEMBERS.length);
 
       document.getElementById('l-rows').innerHTML = filtered.map(({ r, idx }) => {
         const st = r.status || 'Active';
@@ -941,12 +1182,7 @@
         </tr>`;
       }).join('');
 
-      document.getElementById('s-rows').innerHTML = state.savings.map((r, idx) => `<tr>
-        <td><strong>${esc(r.member)}</strong></td>
-        <td>${Number(r.amount || 0).toLocaleString()}</td>
-        <td class="meta">${esc(r.note || '-')}</td>
-        <td><button class="ghost" onclick="deleteSavings(${idx})">Del</button></td>
-      </tr>`).join('');
+      renderSavingsGrid();
     }
 
     function renderMembers() {
